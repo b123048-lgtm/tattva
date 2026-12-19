@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import gitaData from './data/gita.json';
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Bookmark, BookmarkCheck,
   Check, ChevronDown, ChevronRight, CircleHelp, Clock3, Flower2, Heart,
@@ -7,14 +8,18 @@ import {
   Wind, X, BookHeart, NotebookPen, Flame
 } from 'lucide-react';
 
-const VERSES = [
-  { id:'2-47', chapter:2, verse:47, title:'Focus on your actions', sanskrit:'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन। मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥', transliteration:'karmaṇy-evādhikāras te mā phaleṣhu kadāchana; mā karma-phala-hetur bhūr mā te saṅgo ’stv akarmaṇi', english:'You have the right to perform your duty, but not to the fruits of your actions. Do not let the results of your work be your only motive, and do not become attached to inaction.', hindi:'तुम्हारा अधिकार केवल कर्म करने में है, उसके फलों में कभी नहीं। इसलिए कर्मफल को अपना उद्देश्य मत बनाओ और कर्म न करने में भी आसक्त मत हो।', lesson:'Give your best to the work in front of you. Let effort be your responsibility; let the outcome unfold without consuming your peace.', topic:'duty' },
-  { id:'2-14', chapter:2, verse:14, title:'Meet change with steadiness', sanskrit:'मात्रास्पर्शास्तु कौन्तेय शीतोष्णसुखदुःखदाः। आगमापायिनोऽनित्यास्तांस्तितिक्षस्व भारत॥', transliteration:'mātrā-sparśās tu kaunteya śītoṣhṇa-sukha-duḥkha-dāḥ; āgamāpāyino ’nityās tāṁs titikṣasva bhārata', english:'The contact between the senses and their objects gives rise to fleeting experiences of cold and heat, pleasure and pain. They come and go; learn to endure them with steadiness.', hindi:'हे कुन्तीपुत्र, सुख-दुःख और सर्दी-गर्मी के अनुभव आते-जाते और अनित्य हैं। उन्हें धैर्यपूर्वक सहन करना सीखो।', lesson:'A difficult moment is real, but it is not permanent. Pause before reacting and give yourself room to respond wisely.', topic:'stress' },
-  { id:'6-5', chapter:6, verse:5, title:'Become your own ally', sanskrit:'उद्धरेदात्मनात्मानं नात्मानमवसादयेत्। आत्मैव ह्यात्मनो बन्धुरात्मैव रिपुरात्मनः॥', transliteration:'uddhared ātmanātmānaṁ nātmānam avasādayet; ātmaiva hyātmano bandhur ātmaiva ripur ātmanaḥ', english:'Lift yourself through the power of your own mind; do not let yourself fall. The mind can be your friend, and the mind can be your enemy.', hindi:'मनुष्य को अपने द्वारा अपना उत्थान करना चाहिए, स्वयं को गिराना नहीं चाहिए। मन ही मनुष्य का मित्र है और मन ही शत्रु।', lesson:'Speak to yourself with the same patience you would offer a friend. Small, steady choices can change the direction of a day.', topic:'self-growth' },
-  { id:'12-15', chapter:12, verse:15, title:'Cultivate a peaceful presence', sanskrit:'यस्मान्नोद्विजते लोको लोकान्नोद्विजते च यः। हर्षामर्षभयोद्वेगैर्मुक्तो यः स च मे प्रियः॥', transliteration:'yasmān nodvijate loko lokān nodvijate cha yaḥ; harṣhāmarṣha-bhayodvegair mukto yaḥ sa cha me priyaḥ', english:'One who does not disturb others and is not disturbed by them, who remains free from agitation, fear and resentment, is dear to the Divine.', hindi:'जिससे कोई विचलित नहीं होता और जो स्वयं भी दूसरों से विचलित नहीं होता, जो हर्ष, क्रोध, भय और चिंता से मुक्त है, वह प्रिय है।', lesson:'Peace is not withdrawal from people. It is the practice of meeting others without adding unnecessary harm or agitation.', topic:'peace' },
-  { id:'18-66', chapter:18, verse:66, title:'Let go and find refuge', sanskrit:'सर्वधर्मान्परित्यज्य मामेकं शरणं व्रज। अहं त्वां सर्वपापेभ्यो मोक्षयिष्यामि मा शुचः॥', transliteration:'sarva-dharmān parityajya mām ekaṁ śharaṇaṁ vraja; ahaṁ tvāṁ sarva-pāpebhyo mokṣhayiṣhyāmi mā śhuchaḥ', english:'Take refuge in the Divine alone. I will free you from the burden of past wrongs; do not grieve.', hindi:'सब प्रकार के आश्रयों को छोड़कर मेरी शरण में आओ। मैं तुम्हें समस्त पापों से मुक्त करूँगा; शोक मत करो।', lesson:'When you have done what is yours to do, allow trust to carry what you cannot control.', topic:'faith' },
-  { id:'3-19', chapter:3, verse:19, title:'Act with sincerity', sanskrit:'तस्मादसक्तः सततं कार्यं कर्म समाचर। असक्तो ह्याचरन्कर्म परमाप्नोति पूरुषः॥', transliteration:'tasmād asaktaḥ satataṁ kāryaṁ karma samāchara; asakto hy ācharan karma param āpnoti pūruṣhaḥ', english:'Therefore, always perform the work that must be done, without attachment. By acting without selfish attachment, one reaches the highest.', hindi:'इसलिए आसक्ति त्यागकर सदा कर्तव्य कर्म करो। आसक्ति रहित होकर कर्म करने से मनुष्य परम लक्ष्य को प्राप्त करता है।', lesson:'Do the next right thing with care, even when nobody is watching. Sincerity gives ordinary work meaning.', topic:'duty' }
-];
+const VERSES = gitaData.verses.map(v => ({
+  id: v.id,
+  chapter: v.chapter,
+  verse: v.verse,
+  title: `Chapter ${v.chapter} · Verse ${v.verse}`,
+  sanskrit: v.sanskrit,
+  transliteration: v.transliteration,
+  english: v.english || v.english_alt || 'English translation unavailable.',
+  hindi: v.hindi || '',
+  lesson: '',
+  topic: 'all'
+}));
 
 const PRACTICES = [
   { id:'breath', title:'A moment to breathe', detail:'A gentle breathing reset', duration:'3 min', icon:Wind, type:'breath' },
@@ -41,7 +46,7 @@ function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen
     <div className="verse-sanskrit" lang="sa">{verse.sanskrit}</div>
     <div className="verse-transliteration">{verse.transliteration}</div>
     <p className="verse-translation">{language === 'hi' ? verse.hindi : verse.english}</p>
-    {expanded && <div className="verse-lesson"><span className="eyebrow">A THOUGHT TO CARRY</span><p>{verse.lesson}</p></div>}
+    {expanded && verse.lesson && <div className="verse-lesson"><span className="eyebrow">A THOUGHT TO CARRY</span><p>{verse.lesson}</p></div>}
     <div className="verse-bottom"><span>Bhagavad Gita · {verse.chapter}.{verse.verse}</span><button className="text-action" onClick={()=>{setExpanded(v=>!v);onOpen?.(verse);}}>{expanded ? 'Show less' : 'Reflect on this'} <ArrowRight size={14}/></button></div>
   </article>;
 }
@@ -53,7 +58,7 @@ function App() {
   const [saved,setSaved] = useState(()=>readStore('tattva-saved',[]));
   const [journal,setJournal] = useState(()=>readStore('tattva-journal',[]));
   const [query,setQuery] = useState('');
-  const [topic,setTopic] = useState('all');
+  const [chapter,setChapter] = useState(0);
   const [activeVerse,setActiveVerse] = useState(VERSES[0]);
   const [practice,setPractice] = useState(null);
   const [seconds,setSeconds] = useState(180);
@@ -75,7 +80,7 @@ function App() {
   useEffect(()=>{ if(!toast) return undefined; const id=setTimeout(()=>setToast(''),2400); return ()=>clearTimeout(id); },[toast]);
 
   const toggleSave = id => setSaved(items=>items.includes(id) ? items.filter(x=>x!==id) : [...items,id]);
-  const filteredVerses = useMemo(()=>VERSES.filter(v=>(topic==='all'||v.topic===topic) && (query==='' || [v.title,v.english,v.hindi,v.topic,v.id].join(' ').toLowerCase().includes(query.toLowerCase()))),[query,topic]);
+  const filteredVerses = useMemo(()=>VERSES.filter(v=>(chapter===0||v.chapter===chapter) && (query==='' || [v.title,v.english,v.hindi,v.sanskrit,v.transliteration,v.id].join(' ').toLowerCase().includes(query.toLowerCase()))),[query,chapter]);
   const savedVerses = VERSES.filter(v=>saved.includes(v.id));
   const openPractice = item => { setPractice(item); setSeconds(item.type==='breath'?180:item.type==='journal'?120:300); setRunning(false); };
   const saveJournal = () => { if(!journalText.trim()) return; setJournal(items=>[{id:Date.now(),text:journalText.trim(),date:new Date().toLocaleDateString()},...items]);setJournalText('');setToast('Reflection saved on this device'); };
@@ -100,11 +105,11 @@ function App() {
   const renderWisdom = () => <div className="page-content">
     <div className="page-intro"><span className="eyebrow">THE WISDOM LIBRARY</span><h1>Explore wisdom.</h1><p>Read a verse. Understand its meaning. Carry its lesson into your day.</p></div>
     <div className="library-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by verse, feeling or topic…"/>{query&&<button onClick={()=>setQuery('')} aria-label="Clear search"><X size={16}/></button>}</div>
-    <div className="filter-row"><ListFilter size={15}/>{['all','duty','stress','peace','self-growth','faith'].map(t=><button key={t} className={topic===t?'filter-chip active':'filter-chip'} onClick={()=>setTopic(t)}>{t==='all'?'All':t.replace('-',' ')}</button>)}</div>
-    <div className="library-note"><BookOpen size={18}/><div><b>Bhagavad Gita</b><span>A curated starter collection · English & Hindi</span></div><ChevronDown size={16}/></div>
+    <div className="filter-row"><ListFilter size={15}/>{[0,...Array.from({length:18},(_,i)=>i+1)].map(n=><button key={n} className={chapter===n?'filter-chip active':'filter-chip'} onClick={()=>setChapter(n)}>{n===0?'All chapters':`Chapter ${n}`}</button>)}</div>
+    <div className="library-note"><BookOpen size={18}/><div><b>Bhagavad Gita</b><span>All 18 chapters · {VERSES.length} verses · Sanskrit, transliteration & English</span></div><ChevronDown size={16}/></div>
     <div className="verse-list">{filteredVerses.map(v=><VerseCard key={v.id} verse={v} saved={saved.includes(v.id)} onSave={toggleSave} language={language}/>)}</div>
     {filteredVerses.length===0&&<div className="empty-state"><Search size={28}/><h3>No verses found</h3><p>Try another word or choose a different topic.</p></div>}
-    <p className="content-disclaimer">This is an introductory selection of verses, not a complete critical edition. Translation wording and interpretation can vary by tradition and translator.</p>
+    <p className="content-disclaimer">Complete verse collection sourced from a public-domain English translation (Shri Purohit Swami, with Swami Sivananda fallback). Some editions number Chapter 13 differently, so verse counts may vary by edition. Translation wording and interpretation vary by tradition.</p>
   </div>;
 
   const renderPractice = () => <div className="page-content">
