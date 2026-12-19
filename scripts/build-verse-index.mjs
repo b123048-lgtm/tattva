@@ -12,7 +12,7 @@ const endpoint = `https://router.huggingface.co/hf-inference/models/${model}/pip
 const batchSize = 16;
 const index = [];
 
-async function embedBatch(texts) {
+function meanPool(tokenVectors) {\n  const dimensions = tokenVectors[0].length;\n  const pooled = Array(dimensions).fill(0);\n  for (const token of tokenVectors) for (let i = 0; i < dimensions; i++) pooled[i] += token[i];\n  return pooled.map(value => value / tokenVectors.length);\n}\n\nasync function embedBatch(texts) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -21,7 +21,7 @@ async function embedBatch(texts) {
     });
     if (response.ok) {
       const vectors = await response.json();
-      if (Array.isArray(vectors) && vectors.length === texts.length && Array.isArray(vectors[0])) return vectors;
+      if (Array.isArray(vectors) && vectors.length === texts.length && Array.isArray(vectors[0])) return vectors.map(vector => Array.isArray(vector[0]) ? meanPool(vector) : vector);
       if (texts.length === 1 && Array.isArray(vectors) && typeof vectors[0] === 'number') return [vectors];
       throw new Error('Unexpected embedding response shape from Hugging Face.');
     }
