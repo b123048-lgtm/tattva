@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import gitaData from './data/gita.json';
 import {
-  ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Bookmark, BookmarkCheck,
+  ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Bookmark, BookmarkCheck, Bot,
   Check, ChevronDown, ChevronRight, CircleHelp, Clock3, Flower2, Heart,
   Headphones, Home, Languages, Leaf, ListFilter, Moon, Pause, Play, Plus,
   RotateCcw, Search, Send, Settings2, Share2, Sparkles, Sun, Timer, Volume2,
@@ -29,6 +29,7 @@ const PRACTICES = [
 const NAV = [
   { id:'home', label:'Home', icon:Home },
   { id:'wisdom', label:'Wisdom', icon:BookOpen },
+  { id:'chat', label:'Gita AI', icon:Bot },
   { id:'practice', label:'Practice', icon:Flower2 },
   { id:'saved', label:'Saved', icon:Bookmark },
   { id:'profile', label:'You', icon:Heart }
@@ -72,6 +73,10 @@ function App() {
   const [toast,setToast] = useState('');
   const [reminder,setReminder] = useState(false);
   const [displayName,setDisplayName] = useState(()=>localStorage.getItem('tattva-name') || '');
+  const [chatMessages,setChatMessages] = useState([{role:'assistant',content:'Namaste. I’m here to help you explore the Bhagavad Gita. Ask me about its teachings, a life situation, or a specific verse. I’ll ground my answers in the verses and show you the references.'}]);
+  const [chatInput,setChatInput] = useState('');
+  const [chatLoading,setChatLoading] = useState(false);
+  const [chatError,setChatError] = useState('');
 
   useEffect(()=>{ localStorage.setItem('tattva-saved',JSON.stringify(saved)); },[saved]);
   useEffect(()=>{ localStorage.setItem('tattva-journal',JSON.stringify(journal)); },[journal]);
@@ -121,6 +126,20 @@ function App() {
     <p className="content-disclaimer">Complete verse collection sourced from a public-domain English translation (Shri Purohit Swami, with Swami Sivananda fallback). Some editions number Chapter 13 differently, so verse counts may vary by edition. Translation wording and interpretation vary by tradition.</p>
   </div>;
 
+  const sendChat = async (event, suggestedQuestion) => { event?.preventDefault(); const question=(suggestedQuestion ?? chatInput).trim(); if(!question || chatLoading) return; const history=chatMessages.slice(-8).map(({role,content})=>({role,content})); setChatMessages(items=>[...items,{role:'user',content:question}]); setChatInput(''); setChatError(''); setChatLoading(true); try { const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history})}); const data=await response.json(); if(!response.ok) throw new Error(data.error || 'The chat service could not answer right now.'); setChatMessages(items=>[...items,{role:'assistant',content:data.answer,sources:data.sources || []}]); } catch(error) { setChatError(error.message || 'Something went wrong. Please try again.'); } finally { setChatLoading(false); } };
+
+  const renderChat = () => <div className="page-content chat-page">
+    <div className="page-intro"><span className="eyebrow">A CONVERSATION WITH THE GITA</span><h1>Ask the wisdom within.</h1><p>Explore life’s questions through the teachings of the Bhagavad Gita.</p></div>
+    <div className="chat-trust-note"><BookOpen size={17}/><span>Answers are grounded in retrieved Bhagavad Gita verses. References are shown with each response.</span></div>
+    <section className="chat-panel" aria-label="Bhagavad Gita assistant">
+      <div className="chat-messages" aria-live="polite">{chatMessages.map((message,index)=><article className={`chat-message ${message.role}`} key={`${index}-${message.role}`}><div className="chat-avatar">{message.role==='assistant'?<Flower2 size={17}/>:<span>You</span>}</div><div className="chat-message-body"><span className="chat-speaker">{message.role==='assistant'?'TATTVA · GITA GUIDE':'YOU'}</span><p>{message.content}</p>{message.sources?.length>0&&<div className="chat-sources"><span>VERSES REFERENCED</span>{message.sources.map(source=><span className="chat-source-chip" key={source.id}>BG {source.chapter}.{source.verse}</span>)}</div>}</div></article>)}{chatLoading&&<article className="chat-message assistant"><div className="chat-avatar"><Flower2 size={17}/></div><div className="chat-message-body"><span className="chat-speaker">TATTVA · GITA GUIDE</span><p className="chat-thinking">Finding relevant verses and reflecting on them…</p></div></article>}</div>
+      {chatMessages.length===1&&<div className="chat-suggestions"><span className="eyebrow">YOU COULD ASK</span><div><button onClick={e=>sendChat(e,'How can I stay calm when life feels uncertain?')}>How can I stay calm when life feels uncertain?</button><button onClick={e=>sendChat(e,'What does the Gita teach about doing my duty without attachment?')}>How do I work without attachment?</button><button onClick={e=>sendChat(e,'How should I deal with anger according to the Gita?')}>What does the Gita say about anger?</button></div></div>}
+      <form className="chat-composer" onSubmit={sendChat}><textarea value={chatInput} onChange={e=>setChatInput(e.target.value)} placeholder="Ask a question about life or the Gita…" rows={2} maxLength={1000} disabled={chatLoading}/><div className="chat-composer-footer"><span>Answers may reflect translation and interpretation differences.</span><button className="primary-button" type="submit" disabled={!chatInput.trim()||chatLoading}>{chatLoading?'Thinking…':'Ask Tattva'} <ArrowRight size={15}/></button></div></form>
+    </section>
+    {chatError&&<p className="chat-error" role="alert">{chatError}</p>}
+    <p className="content-disclaimer">Tattva is a study companion, not a substitute for personal spiritual guidance. It may make mistakes; check the cited verses and their surrounding context.</p>
+  </div>;
+
   const renderPractice = () => <div className="page-content">
     <div className="page-intro"><span className="eyebrow">SMALL, MEANINGFUL RITUALS</span><h1>Return to yourself.</h1><p>Choose a gentle practice. There is no perfect way to begin.</p></div>
     <div className="practice-list">{PRACTICES.map(item=><button className="practice-row" key={item.id} onClick={()=>item.type==='journal'?document.getElementById('journal-box')?.scrollIntoView({behavior:'smooth',block:'center'}):openPractice(item)}><span className="practice-row-icon"><item.icon size={21}/></span><span className="practice-row-copy"><b>{item.title}</b><small>{item.detail}</small></span><span className="practice-duration">{item.duration}</span><ChevronRight size={17}/></button>)}</div>
@@ -155,7 +174,7 @@ function App() {
 
   return <div className="app-shell">
     <header className="topbar"><button className="brand-button" onClick={()=>setTab('home')} aria-label="Tattva home"><Brand/></button><div className="topbar-actions"><button className="top-icon" onClick={()=>setLanguage(l=>l==='en'?'hi':'en')} title="Switch language"><Languages size={17}/></button><button className="top-icon" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')} title="Switch theme">{theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}</button></div></header>
-    <main>{tab==='home'?renderHome():tab==='wisdom'?renderWisdom():tab==='practice'?renderPractice():tab==='saved'?renderSaved():renderProfile()}</main>
+    <main>{tab==='home'?renderHome():tab==='wisdom'?renderWisdom():tab==='chat'?renderChat():tab==='practice'?renderPractice():tab==='saved'?renderSaved():renderProfile()}</main>
     <footer className="app-footer"><Brand compact/><span>ANCIENT WISDOM · EVERYDAY LIFE</span></footer>
     <nav className="bottom-nav" aria-label="Main navigation">{NAV.map(item=><button key={item.id} className={tab===item.id?'nav-item active':'nav-item'} onClick={()=>setTab(item.id)}><item.icon size={19} strokeWidth={tab===item.id?2:1.6}/><span>{item.label}</span></button>)}</nav>
     {toast&&<div className="toast"><Check size={15}/>{toast}</div>}
