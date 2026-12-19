@@ -59,6 +59,8 @@ function App() {
   const [journal,setJournal] = useState(()=>readStore('tattva-journal',[]));
   const [query,setQuery] = useState('');
   const [chapter,setChapter] = useState(0);
+  const [currentPage,setCurrentPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [activeVerse,setActiveVerse] = useState(VERSES[0]);
   const [practice,setPractice] = useState(null);
   const [seconds,setSeconds] = useState(180);
@@ -79,8 +81,14 @@ function App() {
   useEffect(()=>{ if(!running) return undefined; const id=setInterval(()=>setSeconds(s=>{if(s<=1){setRunning(false);return 0;}return s-1;}),1000); return ()=>clearInterval(id); },[running]);
   useEffect(()=>{ if(!toast) return undefined; const id=setTimeout(()=>setToast(''),2400); return ()=>clearTimeout(id); },[toast]);
 
+  useEffect(()=>{ setCurrentPage(1); },[query,chapter]);
+
   const toggleSave = id => setSaved(items=>items.includes(id) ? items.filter(x=>x!==id) : [...items,id]);
   const filteredVerses = useMemo(()=>VERSES.filter(v=>(chapter===0||v.chapter===chapter) && (query==='' || [v.title,v.english,v.hindi,v.sanskrit,v.transliteration,v.id].join(' ').toLowerCase().includes(query.toLowerCase()))),[query,chapter]);
+  const pageCount = Math.max(1,Math.ceil(filteredVerses.length/PAGE_SIZE));
+  const pageStart = filteredVerses.length ? (currentPage-1)*PAGE_SIZE+1 : 0;
+  const pageEnd = Math.min(currentPage*PAGE_SIZE,filteredVerses.length);
+  const pageVerses = filteredVerses.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE);
   const savedVerses = VERSES.filter(v=>saved.includes(v.id));
   const openPractice = item => { setPractice(item); setSeconds(item.type==='breath'?180:item.type==='journal'?120:300); setRunning(false); };
   const saveJournal = () => { if(!journalText.trim()) return; setJournal(items=>[{id:Date.now(),text:journalText.trim(),date:new Date().toLocaleDateString()},...items]);setJournalText('');setToast('Reflection saved on this device'); };
@@ -106,8 +114,9 @@ function App() {
     <div className="page-intro"><span className="eyebrow">THE WISDOM LIBRARY</span><h1>Explore wisdom.</h1><p>Read a verse. Understand its meaning. Carry its lesson into your day.</p></div>
     <div className="library-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by verse, feeling or topic…"/>{query&&<button onClick={()=>setQuery('')} aria-label="Clear search"><X size={16}/></button>}</div>
     <div className="filter-row"><ListFilter size={15}/>{[0,...Array.from({length:18},(_,i)=>i+1)].map(n=><button key={n} className={chapter===n?'filter-chip active':'filter-chip'} onClick={()=>setChapter(n)}>{n===0?'All chapters':`Chapter ${n}`}</button>)}</div>
-    <div className="library-note"><BookOpen size={18}/><div><b>Bhagavad Gita</b><span>All 18 chapters · {VERSES.length} verses · Sanskrit, transliteration & English</span></div><ChevronDown size={16}/></div>
-    <div className="verse-list">{filteredVerses.map(v=><VerseCard key={v.id} verse={v} saved={saved.includes(v.id)} onSave={toggleSave} language={language}/>)}</div>
+    <div className="library-note"><BookOpen size={18}/><div><b>Bhagavad Gita</b><span>Complete collection · 18 chapters · {VERSES.length} shlokas · Sanskrit, transliteration & English</span></div><ChevronDown size={16}/></div>
+    <div className="verse-list">{pageVerses.map(v=><VerseCard key={v.id} verse={v} saved={saved.includes(v.id)} onSave={toggleSave} language={language}/>)}</div>
+    {filteredVerses.length>0&&<div className="pagination"><span>Showing {pageStart}–{pageEnd} of {filteredVerses.length} verses</span><div className="pagination-controls"><button className="page-button" onClick={()=>setCurrentPage(p=>Math.max(1,p-1))} disabled={currentPage===1}>Previous</button><span className="page-indicator">Page {currentPage} of {pageCount}</span><button className="page-button" onClick={()=>setCurrentPage(p=>Math.min(pageCount,p+1))} disabled={currentPage===pageCount}>Next</button></div></div>}
     {filteredVerses.length===0&&<div className="empty-state"><Search size={28}/><h3>No verses found</h3><p>Try another word or choose a different topic.</p></div>}
     <p className="content-disclaimer">Complete verse collection sourced from a public-domain English translation (Shri Purohit Swami, with Swami Sivananda fallback). Some editions number Chapter 13 differently, so verse counts may vary by edition. Translation wording and interpretation vary by tradition.</p>
   </div>;
