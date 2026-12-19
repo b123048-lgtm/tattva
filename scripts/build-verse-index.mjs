@@ -12,7 +12,14 @@ const endpoint = `https://router.huggingface.co/hf-inference/models/${model}/pip
 const batchSize = 16;
 const index = [];
 
-function meanPool(tokenVectors) {\n  const dimensions = tokenVectors[0].length;\n  const pooled = Array(dimensions).fill(0);\n  for (const token of tokenVectors) for (let i = 0; i < dimensions; i++) pooled[i] += token[i];\n  return pooled.map(value => value / tokenVectors.length);\n}\n\nasync function embedBatch(texts) {
+function meanPool(tokenVectors) {
+  const dimensions = tokenVectors[0].length;
+  const pooled = Array(dimensions).fill(0);
+  for (const token of tokenVectors) for (let i = 0; i < dimensions; i++) pooled[i] += token[i];
+  return pooled.map(value => value / tokenVectors.length);
+}
+
+async function embedBatch(texts) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const response = await fetch(endpoint, {
       method: 'POST',
