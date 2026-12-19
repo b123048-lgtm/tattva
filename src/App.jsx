@@ -45,7 +45,7 @@ function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen
     <div className="verse-topline"><span className="eyebrow">{featured ? 'TODAY’S WISDOM' : `BHAGAVAD GITA · ${verse.chapter}.${verse.verse}`}</span><button className="icon-button" onClick={()=>onSave(verse.id)} aria-label={saved ? 'Remove bookmark' : 'Save verse'}>{saved ? <BookmarkCheck size={17}/> : <Bookmark size={17}/>}</button></div>
     <div className="verse-sanskrit" lang="sa">{verse.sanskrit}</div>
     <div className="verse-transliteration">{verse.transliteration}</div>
-    <p className="verse-translation">{language === 'hi' ? verse.hindi : verse.english}</p>
+    <p className="verse-translation">{language === 'hi' && verse.hindi ? verse.hindi : verse.english}</p>
     {expanded && verse.lesson && <div className="verse-lesson"><span className="eyebrow">A THOUGHT TO CARRY</span><p>{verse.lesson}</p></div>}
     <div className="verse-bottom"><span>Bhagavad Gita · {verse.chapter}.{verse.verse}</span><button className="text-action" onClick={()=>{setExpanded(v=>!v);onOpen?.(verse);}}>{expanded ? 'Show less' : 'Reflect on this'} <ArrowRight size={14}/></button></div>
   </article>;
