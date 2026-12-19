@@ -1,8 +1,16 @@
 import verseIndex from './verseEmbeddings.js';
+import { pipeline, env } from '@huggingface/transformers';
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const HF_URL = 'https://router.huggingface.co/hf-inference/models/sentence-transformers/all-MiniLM-L6-v2/pipeline/feature-extraction';
 const MODEL = 'openai/gpt-oss-120b';
+env.allowLocalModels = false;
+env.useBrowserCache = false;
+
+let extractorPromise;
+function getExtractor() {
+  if (!extractorPromise) extractorPromise = pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+  return extractorPromise;
+}
 
 function cosineSimilarity(a, b) {
   let dot = 0, normA = 0, normB = 0;
@@ -10,43 +18,25 @@ function cosineSimilarity(a, b) {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB) || 1);
 }
 
-async function getQueryEmbedding(question, token) {
-  const response = await fetch(HF_URL, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ inputs: question, options: { wait_for_model: true } }),
-  });
-  if (!response.ok) throw new Error(`Embedding service returned ${response.status}: ${(await response.text()).slice(0, 250)}`);
-  const result = await response.json();
-  let vector = result;
-  if (Array.isArray(result?.[0]) && typeof result[0][0] === 'number') {
-    vector = result.length === 1 ? result[0] : result.reduce((sum, token) => sum.map((value, i) => value + token[i]), Array(result[0].length).fill(0)).map(value => value / result.length);
-  } else if (Array.isArray(result?.[0]?.[0])) {
-    vector = result[0];\n  }\n  if (Array.isArray(vector?.[0])) {
-    const tokens = vector;
-    const dimensions = tokens[0].length;
-    vector = Array(dimensions).fill(0);
-    for (const token of tokens) for (let i = 0; i < dimensions; i++) vector[i] += token[i];
-    vector = vector.map(value => value / tokens.length);
-  }
-  if (!Array.isArray(vector) || typeof vector[0] !== 'number') throw new Error('The embedding service returned an unexpected response.');
-  return vector;
+async function getQueryEmbedding(question) {
+  const extractor = await getExtractor();
+  const output = await extractor(question, { pooling: 'mean', normalize: true });
+  return output.tolist()[0];
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Method not allowed.' }); }
   const groqKey = process.env.GROQ_API_KEY;
-  const hfToken = process.env.HF_TOKEN;
-  if (!groqKey || !hfToken) return res.status(503).json({ error: 'The Gita guide is not configured yet. Add GROQ_API_KEY and HF_TOKEN to the Vercel environment variables, then redeploy.' });
-  if (!verseIndex.length) return res.status(503).json({ error: 'The verse index is missing. Ensure HF_TOKEN is available during the Vercel build, then redeploy.' });
+  if (!groqKey) return res.status(503).json({ error: 'The Gita guide is not configured yet. Add GROQ_API_KEY to Vercel environment variables, then redeploy.' });
+  if (!Array.isArray(verseIndex) || !verseIndex.length) return res.status(503).json({ error: 'The verse index is missing. Redeploy so the semantic verse index can be generated.' });
 
   const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
   if (!question) return res.status(400).json({ error: 'Please enter a question.' });
   if (question.length > 1000) return res.status(400).json({ error: 'Please keep your question under 1,000 characters.' });
 
   try {
-    const queryVector = await getQueryEmbedding(question, hfToken);
+    const queryVector = await getQueryEmbedding(question);
     const matches = verseIndex.map(item => ({ ...item, score: cosineSimilarity(queryVector, item.embedding) }))
       .sort((a, b) => b.score - a.score).slice(0, 5);
     const context = matches.map((v, i) => `[Source ${i + 1}: Bhagavad Gita ${v.chapter}.${v.verse} | ${v.id}]\n${v.text}`).join('\n\n');
