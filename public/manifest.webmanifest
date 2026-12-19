@@ -1,0 +1,10 @@
+{
+  "name": "Tattva — Daily Spiritual Companion",
+  "short_name": "Tattva",
+  "description": "A daily companion for wisdom, devotion and inner peace.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#17150f",
+  "theme_color": "#17150f",
+  "icons": [{ "src": "/tattva-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
