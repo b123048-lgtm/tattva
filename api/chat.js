@@ -18,8 +18,11 @@ async function getQueryEmbedding(question, token) {
   });
   if (!response.ok) throw new Error(`Embedding service returned ${response.status}: ${(await response.text()).slice(0, 250)}`);
   const result = await response.json();
-  let vector = Array.isArray(result?.[0]) ? result[0] : result;
-  if (Array.isArray(vector?.[0])) {
+  let vector = result;
+  if (Array.isArray(result?.[0]) && typeof result[0][0] === 'number') {
+    vector = result.length === 1 ? result[0] : result.reduce((sum, token) => sum.map((value, i) => value + token[i]), Array(result[0].length).fill(0)).map(value => value / result.length);
+  } else if (Array.isArray(result?.[0]?.[0])) {
+    vector = result[0];\n  }\n  if (Array.isArray(vector?.[0])) {
     const tokens = vector;
     const dimensions = tokens[0].length;
     vector = Array(dimensions).fill(0);
