@@ -49,7 +49,7 @@ function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen
 function App() {
   const [tab,setTab] = useState('home');
   const [language,setLanguage] = useState(()=>localStorage.getItem('tattva-language') || 'en');
-  const [theme,setTheme] = useState(()=>localStorage.getItem('tattva-theme') || 'dark');
+  const [theme,setTheme] = useState(()=>localStorage.getItem('tattva-theme') || 'light');
   const [saved,setSaved] = useState(()=>readStore('tattva-saved',[]));
   const [journal,setJournal] = useState(()=>readStore('tattva-journal',[]));
   const [query,setQuery] = useState('');
