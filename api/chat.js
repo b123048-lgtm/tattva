@@ -18,8 +18,8 @@ async function getQueryEmbedding(question, token) {
   });
   if (!response.ok) throw new Error(`Embedding service returned ${response.status}: ${(await response.text()).slice(0, 250)}`);
   const result = await response.json();
-  const vector = Array.isArray(result?.[0]) ? result[0] : result;
-  if (!Array.isArray(vector) || typeof vector[0] !== 'number') throw new Error('The embedding service returned an unexpected response.');
+  let vector = Array.isArray(result?.[0]) ? result[0] : result;
+  if (Array.isArray(vector?.[0])) {\n    const tokens = vector;\n    const dimensions = tokens[0].length;\n    vector = Array(dimensions).fill(0);\n    for (const token of tokens) for (let i = 0; i < dimensions; i++) vector[i] += token[i];\n    vector = vector.map(value => value / tokens.length);\n  }\n  if (!Array.isArray(vector) || typeof vector[0] !== 'number') throw new Error('The embedding service returned an unexpected response.');
   return vector;
 }
 
