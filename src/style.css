@@ -249,3 +249,24 @@ main{max-width:1060px}
 .chat-source-chip:hover{border-color:var(--gold);background:var(--surface2);transform:translateY(-1px)}
 .verse-card.featured .verse-explain-button{background:#ffffff16;border-color:#ffffff35;color:#e0eadb}
 @media(max-width:560px){.verse-bottom{align-items:flex-start}.verse-actions{gap:9px}.verse-explain-button{font-size:10px;padding:7px 8px}}
+
+
+/* Daily wisdom — sacred geometry and a quiet Om-inspired visual language */
+.brand-emblem{position:relative;display:grid;place-items:center;overflow:hidden}
+.brand-emblem::before,.brand-emblem::after{content:"";position:absolute;inset:3px;border:1px solid currentColor;border-radius:50%;opacity:.28}
+.brand-emblem::after{inset:7px;transform:rotate(45deg);border-radius:42%}
+.brand-emblem svg{position:relative;z-index:1}
+.hero-art{position:relative;isolation:isolate}
+.hero-art::before{content:"";position:absolute;width:178px;height:178px;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #d9e5d044;border-radius:50%;box-shadow:0 0 0 13px #d9e5d00a,0 0 0 27px #d9e5d008}
+.hero-art::after{content:"";position:absolute;width:130px;height:130px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);border:1px dashed #d9e5d044;border-radius:34%;pointer-events:none}
+.hero-om{z-index:2;font-family:Georgia,serif;font-size:39px;line-height:1;text-shadow:0 0 28px #d8e5c455}
+.daily-hero{position:relative;overflow:hidden}
+.daily-hero::after{content:"ॐ";position:absolute;right:24px;bottom:-78px;font-family:Georgia,serif;font-size:220px;line-height:1;color:#ffffff08;pointer-events:none}
+.hero-copy,.hero-art{z-index:1}
+.verse-card.featured{position:relative;overflow:hidden}
+.verse-card.featured::before{content:"";position:absolute;right:-38px;top:-45px;width:150px;height:150px;border:1px solid #d4e0ca18;border-radius:50%;box-shadow:0 0 0 13px #d4e0ca08,0 0 0 27px #d4e0ca06;pointer-events:none}
+.verse-card.featured>*{position:relative;z-index:1}
+.daily-ai-meaning{margin:21px 0 4px;padding:16px 18px;border:1px solid #ffffff24;border-radius:10px;background:#ffffff0b}
+.daily-meaning-heading{display:flex;align-items:center;gap:8px;color:#c9d9bd;font-size:9px;font-weight:750;letter-spacing:1.35px;margin-bottom:9px}
+.daily-ai-meaning p{margin:0;color:#edf2e9;font-size:13px;line-height:1.85;max-width:780px}
+@media(max-width:560px){.hero-art::before{width:112px;height:112px}.hero-art::after{width:83px;height:83px}.hero-om{font-size:32px}.daily-hero::after{font-size:150px;right:4px;bottom:-48px}.daily-ai-meaning{padding:13px}.daily-ai-meaning p{font-size:12px}}
