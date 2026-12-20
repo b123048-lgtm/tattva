@@ -1,4 +1,4 @@
-import { ueeEffect, ueeMemo, useState ) from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import gitaData from './data/gita.json';
@@ -23,12 +23,12 @@ const VERSES = gitaData.verses.map(v => ({
   topic: 'all'
 }));
 
-const PRACTICES = q
+const PRACTICES = [
   { id:'breath', title:'A moment to breathe', detail:'A gentle breathing reset', duration:'3 min', icon:Wind, type:'breath' },
   { id:'stillness', title:'Quiet stillness', detail:'Sit with a calm, steady mind', duration:'5 min', icon:Flower2, type:'timer' },
   { id:'gratitude', title:'Gratitude pause', detail:'Notice what is already here', duration:'2 min', icon:Heart, type:'journal' }
 ];
-const NAV = q
+const NAV = [
   { id:'home', label:'Home', icon:Home },
   { id:'wisdom', label:'Wisdom', icon:BookOpen },
   { id:'chat', label:'Gita AI', icon:Bot },
@@ -89,9 +89,11 @@ function App() {
   useEffect(()=>{ if(!running) return undefined; const id=setInterval(()=>setSeconds(s=>{if(s<=1){setRunning(false);return 0;}return s-1;}),1000); return ()=>clearInterval(id); },[running]);
   useEffect(()=>{ if(!toast) return undefined; const id=setTimeout(()=>setToast(''),2400); return ()=>clearTimeout(id); },[toast]);
 
-  useEffect(()=>{ if(!pendingVerseId) setCurrentPage(1); },[query,chapter,pendingVerseId]);\n  useEffect(()=>{ if(!pendingVerseId || tab!=='wisdom') return; const id=requestAnimationFrame(()=>{ const target=document.getElementById(`verse-${pendingVerseId}`); target?.scrollIntoView({behavior:'smooth',block:'center'}); target?.classList.add('verse-highlight'); setTimeout(()=>target?.classList.remove('verse-highlight'),1800); setPendingVerseId(null); }); return ()=>cancelAnimationFrame(id); },[pendingVerseId,tab,currentPage,query,chapter]);
+  useEffect(()=>{ if(!pendingVerseId) setCurrentPage(1); },[query,chapter,pendingVerseId]);
+  useEffect(()=>{ if(!pendingVerseId || tab!=='wisdom') return; const id=requestAnimationFrame(()=>{ const target=document.getElementById(`verse-${pendingVerseId}`); target?.scrollIntoView({behavior:'smooth',block:'center'}); target?.classList.add('verse-highlight'); setTimeout(()=>target?.classList.remove('verse-highlight'),1800); setPendingVerseId(null); }); return ()=>cancelAnimationFrame(id); },[pendingVerseId,tab,currentPage,query,chapter]);
 
-  const navigateToVerse = verse => { setQuery(''); setChapter(verse.chapter); setCurrentPage(Math.ceil(verse.verse/PAGE_SIZE)); setPendingVerseId(verse.id); setTab('wisdom'); };\n  const toggleSave = id => setSaved(items=>items.includes(id) ? items.filter(x=>x!==id) : [...items,id]);
+  const navigateToVerse = verse => { setQuery(''); setChapter(verse.chapter); setCurrentPage(Math.ceil(verse.verse/PAGE_SIZE)); setPendingVerseId(verse.id); setTab('wisdom'); };
+  const toggleSave = id => setSaved(items=>items.includes(id) ? items.filter(x=>x!==id) : [...items,id]);
   const filteredVerses = useMemo(()=>VERSES.filter(v=>(chapter===0||v.chapter===chapter) && (query==='' || [v.title,v.english,v.hindi,v.sanskrit,v.transliteration,v.id].join(' ').toLowerCase().includes(query.toLowerCase()))),[query,chapter]);
   const pageCount = Math.max(1,Math.ceil(filteredVerses.length/PAGE_SIZE));
   const pageStart = filteredVerses.length ? (currentPage-1)*PAGE_SIZE+1 : 0;
@@ -131,7 +133,9 @@ function App() {
 
   const sendChat = async (event, suggestedQuestion) => { event?.preventDefault(); const question=(suggestedQuestion ?? chatInput).trim(); if(!question || chatLoading) return; const history=chatMessages.slice(-8).map(({role,content})=>({role,content})); setChatMessages(items=>[...items,{role:'user',content:question}]); setChatInput(''); setChatError(''); setChatLoading(true); try { const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history})}); const data=await response.json(); if(!response.ok) throw new Error(data.error || 'The chat service could not answer right now.'); setChatMessages(items=>[...items,{role:'assistant',content:data.answer,sources:data.sources || []}]); } catch(error) { setChatError(error.message || 'Something went wrong. Please try again.'); } finally { setChatLoading(false); } };
 
-  const explainVerse = verse => { setTab('chat'); sendChat(null, `Please explain Bhagavad Gita ${verse.chapter}.${verse.verse} in simple language. Explain its meaning, context, and how I can apply it in daily life. Ground your explanation in this specific verse.`); };\n\n  const renderChat = () => <div className="page-content chat-page">
+  const explainVerse = verse => { setTab('chat'); sendChat(null, `Please explain Bhagavad Gita ${verse.chapter}.${verse.verse} in simple language. Explain its meaning, context, and how I can apply it in daily life. Ground your explanation in this specific verse.`); };
+
+  const renderChat = () => <div className="page-content chat-page">
     <div className="page-intro"><span className="eyebrow">A CONVERSATION WITH THE GITA</span><h1>Ask the wisdom within.</h1><p>Explore life’s questions through the teachings of the Bhagavad Gita.</p></div>
     <div className="chat-trust-note"><BookOpen size={17}/><span>Answers are grounded in retrieved Bhagavad Gita verses. References are shown with each response.</span></div>
     <section className="chat-panel" aria-label="Bhagavad Gita assistant">
