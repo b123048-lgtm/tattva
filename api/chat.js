@@ -40,7 +40,7 @@ export default async function handler(req, res) {
   if (!Array.isArray(verseIndex) || !verseIndex.length) return res.status(503).json({ error: 'The verse index is missing. Redeploy so the semantic verse index can be generated.' });
 
   const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
-  if (!question) return res.status(400).json({ error: 'Please enter a question.' });
+  if (!question && req.body?.mode !== 'daily') return res.status(400).json({ error: 'Please enter a question.' });
   if (question.length > 1000) return res.status(400).json({ error: 'Please keep your question under 1,000 characters.' });
 
   if (req.body?.mode === 'daily') {
