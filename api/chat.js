@@ -35,12 +35,15 @@ export default async function handler(req, res) {
   if (!question) return res.status(400).json({ error: 'Please enter a question.' });
   if (question.length > 1000) return res.status(400).json({ error: 'Please keep your question under 1,000 characters.' });
 
+  let stage = 'loading embedding model';
   try {
     const queryVector = await getQueryEmbedding(question);
+    stage = 'searching verse index';
     const matches = verseIndex.map(item => ({ ...item, score: cosineSimilarity(queryVector, item.embedding) }))
       .sort((a, b) => b.score - a.score).slice(0, 5);
     const context = matches.map((v, i) => `[Source ${i + 1}: Bhagavad Gita ${v.chapter}.${v.verse} | ${v.id}]\n${v.text}`).join('\n\n');
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-6).filter(m => ['user', 'assistant'].includes(m?.role) && typeof m?.content === 'string').map(m => ({ role: m.role, content: m.content.slice(0, 2000) })) : [];
+    stage = 'calling Groq API';
     const response = await fetch(GROQ_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
@@ -52,13 +55,14 @@ export default async function handler(req, res) {
         ],
       }),
     });
+    stage = 'reading Groq response';
     const payload = await response.json();
     if (!response.ok) return res.status(502).json({ error: payload?.error?.message || 'Groq could not generate a response. Please try again.' });
     const answer = payload?.choices?.[0]?.message?.content?.trim();
     if (!answer) return res.status(502).json({ error: 'The model returned an empty response. Please try again.' });
     return res.status(200).json({ answer, sources: matches.map(({ id, chapter, verse, score }) => ({ id, chapter, verse, relevance: Number(score.toFixed(3)) })) });
   } catch (error) {
-    console.error('Tattva Gita chat error:', error);
-    return res.status(502).json({ error: 'The Gita guide is temporarily unavailable. Please try again in a moment.' });
+    console.error('Tattva Gita chat error:', { stage, message: error?.message, stack: error?.stack });
+    return res.status(502).json({ error: 'The Gita guide is temporarily unavailable. Please try again in a moment.', diagnostic: { stage, message: String(error?.message || 'Unknown server error').slice(0, 240) } });
   }
 }
