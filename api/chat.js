@@ -1,14 +1,22 @@
 import verseIndex from './verseEmbeddings.js';
 import { pipeline, env } from '@huggingface/transformers';
+import { mkdir } from 'node:fs/promises';
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = 'openai/gpt-oss-120b';
 env.allowLocalModels = false;
 env.useBrowserCache = false;
+// Vercel's /var/task filesystem is read-only. Keep downloaded model files in writable /tmp.
+env.cacheDir = '/tmp/tattva-transformers-cache';
 
 let extractorPromise;
 function getExtractor() {
-  if (!extractorPromise) extractorPromise = pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+  if (!extractorPromise) {
+    extractorPromise = (async () => {
+      await mkdir(env.cacheDir, { recursive: true });
+      return pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+    })();
+  }
   return extractorPromise;
 }
 
