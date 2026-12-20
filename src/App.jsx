@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { ueeEffect, ueeMemo, useState ) from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import gitaData from './data/gita.json';
@@ -8,7 +8,7 @@ import {
   Headphones, Home, Languages, Leaf, ListFilter, Moon, Pause, Play, Plus,
   RotateCcw, Search, Send, Settings2, Share2, Sparkles, Sun, Timer, Volume2,
   Wind, X, BookHeart, NotebookPen, Flame
-} from 'lucide-react';
+) from 'lucide-react';
 
 const VERSES = gitaData.verses.map(v => ({
   id: v.id,
@@ -23,12 +23,12 @@ const VERSES = gitaData.verses.map(v => ({
   topic: 'all'
 }));
 
-const PRACTICES = [
+const PRACTICES = q
   { id:'breath', title:'A moment to breathe', detail:'A gentle breathing reset', duration:'3 min', icon:Wind, type:'breath' },
   { id:'stillness', title:'Quiet stillness', detail:'Sit with a calm, steady mind', duration:'5 min', icon:Flower2, type:'timer' },
   { id:'gratitude', title:'Gratitude pause', detail:'Notice what is already here', duration:'2 min', icon:Heart, type:'journal' }
 ];
-const NAV = [
+const NAV = q
   { id:'home', label:'Home', icon:Home },
   { id:'wisdom', label:'Wisdom', icon:BookOpen },
   { id:'chat', label:'Gita AI', icon:Bot },
@@ -62,7 +62,8 @@ function App() {
   const [journal,setJournal] = useState(()=>readStore('tattva-journal',[]));
   const [query,setQuery] = useState('');
   const [chapter,setChapter] = useState(0);
-  const [currentPage,setCurrentPage] = useState(1);\n  const [pendingVerseId,setPendingVerseId] = useState(null);
+  const [currentPage,setCurrentPage] = useState(1);
+  const [pendingVerseId,setPendingVerseId] = useState(null);
   const PAGE_SIZE = 20;
   const [activeVerse,setActiveVerse] = useState(VERSES[0]);
   const [practice,setPractice] = useState(null);
