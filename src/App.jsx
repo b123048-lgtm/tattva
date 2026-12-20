@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import gitaData from './data/gita.json';
 import {
-  ArrowDownRight, ArrowLeft, ArrowRight, BookOpen, Bookmark, BookmarkCheck, Bot,
+  ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, Bot,
   Check, ChevronDown, ChevronRight, CircleHelp, Clock3, Flower2, Heart,
   Headphones, Home, Languages, Leaf, ListFilter, Moon, Pause, Play, Plus,
   RotateCcw, Search, Send, Settings2, Share2, Sparkles, Sun, Timer, Volume2,
@@ -42,15 +42,15 @@ function Brand({ compact=false }) {
   return <div className={`brand-lockup ${compact ? 'compact' : ''}`}><div className="brand-emblem"><Flower2 size={22} strokeWidth={1.35}/></div><div><div className="brand-name">tattva<span>.</span></div>{!compact && <div className="brand-caption">WISDOM · DEVOTION · INNER PEACE</div>}</div></div>;
 }
 
-function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen }) {
+function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen, onExplain }) {
   const [expanded,setExpanded] = useState(false);
-  return <article className={`verse-card ${featured ? 'featured' : ''}`}>
+  return <article id={`verse-${verse.id}`} className={`verse-card ${featured ? 'featured' : ''}`}>
     <div className="verse-topline"><span className="eyebrow">{featured ? 'TODAY’S WISDOM' : `BHAGAVAD GITA · ${verse.chapter}.${verse.verse}`}</span><button className="icon-button" onClick={()=>onSave(verse.id)} aria-label={saved ? 'Remove bookmark' : 'Save verse'}>{saved ? <BookmarkCheck size={17}/> : <Bookmark size={17}/>}</button></div>
     <div className="verse-sanskrit" lang="sa">{verse.sanskrit}</div>
     <div className="verse-transliteration">{verse.transliteration}</div>
     <p className="verse-translation">{language === 'hi' && verse.hindi ? verse.hindi : verse.english}</p>
     {expanded && verse.lesson && <div className="verse-lesson"><span className="eyebrow">A THOUGHT TO CARRY</span><p>{verse.lesson}</p></div>}
-    <div className="verse-bottom"><span>Bhagavad Gita · {verse.chapter}.{verse.verse}</span><button className="text-action" onClick={()=>{setExpanded(v=>!v);onOpen?.(verse);}}>{expanded ? 'Show less' : 'Reflect on this'} <ArrowRight size={14}/></button></div>
+    <div className="verse-bottom"><span>Bhagavad Gita · {verse.chapter}.{verse.verse}</span><div className="verse-actions"><button className="verse-explain-button" onClick={()=>onExplain?.(verse)}><Sparkles size={13}/> AI explain</button><button className="text-action" onClick={()=>{setExpanded(v=>!v);onOpen?.(verse);}}>{expanded ? 'Show less' : 'Reflect on this'} <ArrowRight size={14}/></button></div></div>
   </article>;
 }
 
@@ -62,7 +62,7 @@ function App() {
   const [journal,setJournal] = useState(()=>readStore('tattva-journal',[]));
   const [query,setQuery] = useState('');
   const [chapter,setChapter] = useState(0);
-  const [currentPage,setCurrentPage] = useState(1);
+  const [currentPage,setCurrentPage] = useState(1);\n  const [pendingVerseId,setPendingVerseId] = useState(null);
   const PAGE_SIZE = 20;
   const [activeVerse,setActiveVerse] = useState(VERSES[0]);
   const [practice,setPractice] = useState(null);
@@ -88,9 +88,9 @@ function App() {
   useEffect(()=>{ if(!running) return undefined; const id=setInterval(()=>setSeconds(s=>{if(s<=1){setRunning(false);return 0;}return s-1;}),1000); return ()=>clearInterval(id); },[running]);
   useEffect(()=>{ if(!toast) return undefined; const id=setTimeout(()=>setToast(''),2400); return ()=>clearTimeout(id); },[toast]);
 
-  useEffect(()=>{ setCurrentPage(1); },[query,chapter]);
+  useEffect(()=>{ setCurrentPage(1); },[query,chapter]);\n  useEffect(()=>{ if(!pendingVerseId || tab!=='wisdom') return; const id=requestAnimationFrame(()=>{ const target=document.getElementById(`verse-${pendingVerseId}`); target?.scrollIntoView({behavior:'smooth',block:'center'}); target?.classList.add('verse-highlight'); setTimeout(()=>target?.classList.remove('verse-highlight'),1800); setPendingVerseId(null); }); return ()=>cancelAnimationFrame(id); },[pendingVerseId,tab,currentPage,query,chapter]);
 
-  const toggleSave = id => setSaved(items=>items.includes(id) ? items.filter(x=>x!==id) : [...items,id]);
+  const navigateToVerse = verse => { const index=VERSES.findIndex(v=>v.id===verse.id); const nextPage=Math.floor(index/PAGE_SIZE)+1; setQuery(''); setChapter(0); setCurrentPage(nextPage); setPendingVerseId(verse.id); setTab('wisdom'); };\n  const toggleSave = id => setSaved(items=>items.includes(id) ? items.filter(x=>x!==id) : [...items,id]);
   const filteredVerses = useMemo(()=>VERSES.filter(v=>(chapter===0||v.chapter===chapter) && (query==='' || [v.title,v.english,v.hindi,v.sanskrit,v.transliteration,v.id].join(' ').toLowerCase().includes(query.toLowerCase()))),[query,chapter]);
   const pageCount = Math.max(1,Math.ceil(filteredVerses.length/PAGE_SIZE));
   const pageStart = filteredVerses.length ? (currentPage-1)*PAGE_SIZE+1 : 0;
@@ -109,7 +109,7 @@ function App() {
       <div className="hero-copy"><span className="eyebrow gold">YOUR DAILY MOMENT</span><h2>Wisdom for the life you’re living.</h2><p>Ancient teachings, gently brought into the present.</p><button className="primary-button" onClick={()=>{setTab('wisdom');setActiveVerse(VERSES[0]);}}>Explore today’s wisdom <ArrowRight size={15}/></button></div>
     </section>
     <section className="section-block"><div className="section-heading"><div><span className="eyebrow">PAUSE · READ · REFLECT</span><h2>Verse of the day</h2></div><button className="subtle-link" onClick={()=>setTab('wisdom')}>All wisdom <ArrowRight size={14}/></button></div>
-      <VerseCard verse={VERSES[0]} saved={saved.includes(VERSES[0].id)} onSave={toggleSave} language={language} featured/>
+      <VerseCard verse={VERSES[0]} saved={saved.includes(VERSES[0].id)} onSave={toggleSave} language={language} featured onExplain={explainVerse}/>
     </section>
     <section className="section-block"><div className="section-heading"><div><span className="eyebrow">MAKE SPACE FOR PEACE</span><h2>A practice for today</h2></div><button className="subtle-link" onClick={()=>setTab('practice')}>See all <ArrowRight size={14}/></button></div>
       <div className="practice-grid">{PRACTICES.map(item=><button className="practice-tile" key={item.id} onClick={()=>item.type==='journal'?setTab('practice'):openPractice(item)}><span className="tile-icon"><item.icon size={20}/></span><span className="tile-title">{item.title}</span><span className="tile-detail">{item.detail}</span><span className="tile-time"><Clock3 size={12}/>{item.duration}</span></button>)}</div>
@@ -122,7 +122,7 @@ function App() {
     <div className="library-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by verse, feeling or topic…"/>{query&&<button onClick={()=>setQuery('')} aria-label="Clear search"><X size={16}/></button>}</div>
     <div className="filter-row"><ListFilter size={15}/>{[0,...Array.from({length:18},(_,i)=>i+1)].map(n=><button key={n} className={chapter===n?'filter-chip active':'filter-chip'} onClick={()=>setChapter(n)}>{n===0?'All chapters':`Chapter ${n}`}</button>)}</div>
     <div className="library-note"><BookOpen size={18}/><div><b>Bhagavad Gita</b><span>Complete collection · 18 chapters · {VERSES.length} shlokas · Sanskrit, transliteration & English</span></div><ChevronDown size={16}/></div>
-    <div className="verse-list">{pageVerses.map(v=><VerseCard key={v.id} verse={v} saved={saved.includes(v.id)} onSave={toggleSave} language={language}/>)}</div>
+    <div className="verse-list">{pageVerses.map(v=><VerseCard key={v.id} verse={v} saved={saved.includes(v.id)} onSave={toggleSave} language={language} onExplain={explainVerse}/>)}</div>
     {filteredVerses.length>0&&<div className="pagination"><span>Showing {pageStart}–{pageEnd} of {filteredVerses.length} verses</span><div className="pagination-controls"><button className="page-button" onClick={()=>setCurrentPage(p=>Math.max(1,p-1))} disabled={currentPage===1}>Previous</button><span className="page-indicator">Page {currentPage} of {pageCount}</span><button className="page-button" onClick={()=>setCurrentPage(p=>Math.min(pageCount,p+1))} disabled={currentPage===pageCount}>Next</button></div></div>}
     {filteredVerses.length===0&&<div className="empty-state"><Search size={28}/><h3>No verses found</h3><p>Try another word or choose a different topic.</p></div>}
     <p className="content-disclaimer">Complete verse collection sourced from a public-domain English translation (Shri Purohit Swami, with Swami Sivananda fallback). Some editions number Chapter 13 differently, so verse counts may vary by edition. Translation wording and interpretation vary by tradition.</p>
@@ -130,11 +130,11 @@ function App() {
 
   const sendChat = async (event, suggestedQuestion) => { event?.preventDefault(); const question=(suggestedQuestion ?? chatInput).trim(); if(!question || chatLoading) return; const history=chatMessages.slice(-8).map(({role,content})=>({role,content})); setChatMessages(items=>[...items,{role:'user',content:question}]); setChatInput(''); setChatError(''); setChatLoading(true); try { const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history})}); const data=await response.json(); if(!response.ok) throw new Error(data.error || 'The chat service could not answer right now.'); setChatMessages(items=>[...items,{role:'assistant',content:data.answer,sources:data.sources || []}]); } catch(error) { setChatError(error.message || 'Something went wrong. Please try again.'); } finally { setChatLoading(false); } };
 
-  const renderChat = () => <div className="page-content chat-page">
+  const explainVerse = verse => { setTab('chat'); sendChat(null, `Please explain Bhagavad Gita ${verse.chapter}.${verse.verse} in simple language. Explain its meaning, context, and how I can apply it in daily life. Ground your explanation in this specific verse.`); };\n\n  const renderChat = () => <div className="page-content chat-page">
     <div className="page-intro"><span className="eyebrow">A CONVERSATION WITH THE GITA</span><h1>Ask the wisdom within.</h1><p>Explore life’s questions through the teachings of the Bhagavad Gita.</p></div>
     <div className="chat-trust-note"><BookOpen size={17}/><span>Answers are grounded in retrieved Bhagavad Gita verses. References are shown with each response.</span></div>
     <section className="chat-panel" aria-label="Bhagavad Gita assistant">
-      <div className="chat-messages" aria-live="polite">{chatMessages.map((message,index)=><article className={`chat-message ${message.role}`} key={`${index}-${message.role}`}><div className="chat-avatar">{message.role==='assistant'?<Flower2 size={17}/>:<span>You</span>}</div><div className="chat-message-body"><span className="chat-speaker">{message.role==='assistant'?'TATTVA · GITA GUIDE':'YOU'}</span><div className="chat-markdown"><ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown></div>{message.sources?.length>0&&<div className="chat-sources"><span>RELEVANT VERSES</span>{message.sources.map(source=><span className="chat-source-chip" key={source.id}>BG {source.chapter}.{source.verse}</span>)}</div>}</div></article>)}{chatLoading&&<article className="chat-message assistant"><div className="chat-avatar"><Flower2 size={17}/></div><div className="chat-message-body"><span className="chat-speaker">TATTVA · GITA GUIDE</span><p className="chat-thinking">Finding relevant verses and reflecting on them…</p></div></article>}</div>
+      <div className="chat-messages" aria-live="polite">{chatMessages.map((message,index)=><article className={`chat-message ${message.role}`} key={`${index}-${message.role}`}><div className="chat-avatar">{message.role==='assistant'?<Flower2 size={17}/>:<span>You</span>}</div><div className="chat-message-body"><span className="chat-speaker">{message.role==='assistant'?'TATTVA · GITA GUIDE':'YOU'}</span><div className="chat-markdown"><ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown></div>{message.sources?.length>0&&<div className="chat-sources"><span>RELEVANT VERSES</span>{message.sources.map(source=><button type="button" className="chat-source-chip" key={source.id} onClick={()=>navigateToVerse(source)} title="Open this verse in the Wisdom Library">BG {source.chapter}.{source.verse} <ArrowUpRight size={11}/></button>)}</div>}</div></article>)}{chatLoading&&<article className="chat-message assistant"><div className="chat-avatar"><Flower2 size={17}/></div><div className="chat-message-body"><span className="chat-speaker">TATTVA · GITA GUIDE</span><p className="chat-thinking">Finding relevant verses and reflecting on them…</p></div></article>}</div>
       {chatMessages.length===1&&<div className="chat-suggestions"><span className="eyebrow">YOU COULD ASK</span><div><button onClick={e=>sendChat(e,'How can I stay calm when life feels uncertain?')}>How can I stay calm when life feels uncertain?</button><button onClick={e=>sendChat(e,'What does the Gita teach about doing my duty without attachment?')}>How do I work without attachment?</button><button onClick={e=>sendChat(e,'How should I deal with anger according to the Gita?')}>What does the Gita say about anger?</button></div></div>}
       <form className="chat-composer" onSubmit={sendChat}><textarea value={chatInput} onChange={e=>setChatInput(e.target.value)} placeholder="Ask a question about life or the Gita…" rows={2} maxLength={1000} disabled={chatLoading}/><div className="chat-composer-footer"><span>Answers may reflect translation and interpretation differences.</span><button className="primary-button" type="submit" disabled={!chatInput.trim()||chatLoading}>{chatLoading?'Thinking…':'Ask Tattva'} <ArrowRight size={15}/></button></div></form>
     </section>
@@ -159,7 +159,7 @@ function App() {
   const renderSaved = () => <div className="page-content">
     <div className="page-intro"><span className="eyebrow">YOUR PERSONAL COLLECTION</span><h1>Keep what resonates.</h1><p>Your saved verses and reflections, together in one quiet place.</p></div>
     <div className="saved-subhead"><Bookmark size={17}/><h2>Saved verses</h2><span>{savedVerses.length}</span></div>
-    {savedVerses.length ? <div className="verse-list">{savedVerses.map(v=><VerseCard key={v.id} verse={v} saved onSave={toggleSave} language={language}/>)}</div> : <div className="empty-state"><Bookmark size={28}/><h3>No saved verses yet</h3><p>When a teaching speaks to you, bookmark it and find it here.</p><button className="text-action" onClick={()=>setTab('wisdom')}>Explore wisdom <ArrowRight size={14}/></button></div>}
+    {savedVerses.length ? <div className="verse-list">{savedVerses.map(v=><VerseCard key={v.id} verse={v} saved onSave={toggleSave} language={language} onExplain={explainVerse}/>)}</div> : <div className="empty-state"><Bookmark size={28}/><h3>No saved verses yet</h3><p>When a teaching speaks to you, bookmark it and find it here.</p><button className="text-action" onClick={()=>setTab('wisdom')}>Explore wisdom <ArrowRight size={14}/></button></div>}
     <div className="saved-subhead journal-heading"><NotebookPen size={17}/><h2>Your reflections</h2><span>{journal.length}</span></div>
     {journal.length ? <div className="journal-entries">{journal.map(entry=><article className="journal-entry" key={entry.id}><span>{entry.date}</span><p>{entry.text}</p><button onClick={()=>setJournal(items=>items.filter(x=>x.id!==entry.id))}>Delete</button></article>)}</div> : <p className="muted-copy">Your personal reflections will appear here.</p>}
   </div>;
