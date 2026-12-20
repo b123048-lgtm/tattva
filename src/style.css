@@ -236,3 +236,16 @@ main{max-width:1060px}
 .chat-sources{padding-top:12px;border-top:1px solid var(--line)}
 .chat-sources>span:first-child{display:block;width:100%;margin:0 0 2px;font-size:9px;letter-spacing:1.2px;font-weight:700}
 @media(max-width:560px){.chat-markdown,.chat-markdown p{font-size:13px;line-height:1.78}.chat-markdown h2{font-size:18px}.chat-markdown h3{font-size:16px}.chat-markdown th,.chat-markdown td{padding:8px;font-size:11px}}
+
+
+/* Verse navigation and per-verse AI actions */
+.verse-bottom{gap:12px;flex-wrap:wrap}
+.verse-actions{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.verse-explain-button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:var(--surface2);color:var(--gold2);font-size:11px;font-weight:650;transition:background .18s ease,border-color .18s ease}
+.verse-explain-button:hover{background:var(--surface);border-color:#a9bda9}
+.verse-card{scroll-margin-top:28px;transition:border-color .25s ease,box-shadow .25s ease,background-color .25s ease}
+.verse-card.verse-highlight{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 18%,transparent),0 10px 28px var(--shadow)}
+.chat-source-chip{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font:inherit}
+.chat-source-chip:hover{border-color:var(--gold);background:var(--surface2);transform:translateY(-1px)}
+.verse-card.featured .verse-explain-button{background:#ffffff16;border-color:#ffffff35;color:#e0eadb}
+@media(max-width:560px){.verse-bottom{align-items:flex-start}.verse-actions{gap:9px}.verse-explain-button{font-size:10px;padding:7px 8px}}
