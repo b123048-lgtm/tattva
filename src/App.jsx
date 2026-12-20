@@ -8,7 +8,7 @@ import {
   Headphones, Home, Languages, Leaf, ListFilter, Moon, Pause, Play, Plus,
   RotateCcw, Search, Send, Settings2, Share2, Sparkles, Sun, Timer, Volume2,
   Wind, X, BookHeart, NotebookPen, Flame
-) from 'lucide-react';
+} from 'lucide-react';
 
 const VERSES = gitaData.verses.map(v => ({
   id: v.id,
