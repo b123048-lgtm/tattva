@@ -42,13 +42,14 @@ function Brand({ compact=false }) {
   return <div className={`brand-lockup ${compact ? 'compact' : ''}`}><div className="brand-emblem"><Flower2 size={22} strokeWidth={1.35}/></div><div><div className="brand-name">tattva<span>.</span></div>{!compact && <div className="brand-caption">WISDOM · DEVOTION · INNER PEACE</div>}</div></div>;
 }
 
-function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen, onExplain }) {
+function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen, onExplain, dailyExplanation='', dailyLoading=false }) {
   const [expanded,setExpanded] = useState(false);
   return <article id={`verse-${verse.id}`} className={`verse-card ${featured ? 'featured' : ''}`}>
     <div className="verse-topline"><span className="eyebrow">{featured ? 'TODAY’S WISDOM' : `BHAGAVAD GITA · ${verse.chapter}.${verse.verse}`}</span><button className="icon-button" onClick={()=>onSave(verse.id)} aria-label={saved ? 'Remove bookmark' : 'Save verse'}>{saved ? <BookmarkCheck size={17}/> : <Bookmark size={17}/>}</button></div>
     <div className="verse-sanskrit" lang="sa">{verse.sanskrit}</div>
     <div className="verse-transliteration">{verse.transliteration}</div>
     <p className="verse-translation">{language === 'hi' && verse.hindi ? verse.hindi : verse.english}</p>
+    {featured && <div className="daily-ai-meaning"><div className="daily-meaning-heading"><Sparkles size={14}/><span>THE MEANING · TODAY</span></div>{dailyLoading ? <p>Reflecting on today’s verse…</p> : <p>{dailyExplanation || 'A thoughtful reflection will appear here shortly.'}</p>}</div>}
     {expanded && verse.lesson && <div className="verse-lesson"><span className="eyebrow">A THOUGHT TO CARRY</span><p>{verse.lesson}</p></div>}
     <div className="verse-bottom"><span>Bhagavad Gita · {verse.chapter}.{verse.verse}</span><div className="verse-actions"><button className="verse-explain-button" onClick={()=>onExplain?.(verse)}><Sparkles size={13}/> AI explain</button><button className="text-action" onClick={()=>{setExpanded(v=>!v);onOpen?.(verse);}}>{expanded ? 'Show less' : 'Reflect on this'} <ArrowRight size={14}/></button></div></div>
   </article>;
@@ -80,12 +81,36 @@ function App() {
   const [chatInput,setChatInput] = useState('');
   const [chatLoading,setChatLoading] = useState(false);
   const [chatError,setChatError] = useState('');
+  const dailyDate = new Date().toLocaleDateString('en-CA');
+  const dailyVerse = useMemo(() => {
+    const dayNumber = Math.floor(new Date(dailyDate + 'T12:00:00').getTime() / 86400000);
+    return VERSES[((dayNumber % VERSES.length) + VERSES.length) % VERSES.length];
+  }, [dailyDate]);
+  const [dailyExplanation,setDailyExplanation] = useState('');
+  const [dailyLoading,setDailyLoading] = useState(true);
 
   useEffect(()=>{ localStorage.setItem('tattva-saved',JSON.stringify(saved)); },[saved]);
   useEffect(()=>{ localStorage.setItem('tattva-journal',JSON.stringify(journal)); },[journal]);
   useEffect(()=>{ localStorage.setItem('tattva-language',language); },[language]);
   useEffect(()=>{ localStorage.setItem('tattva-theme',theme); document.documentElement.dataset.theme=theme; },[theme]);
   useEffect(()=>{ localStorage.setItem('tattva-name',displayName); },[displayName]);
+  useEffect(() => {
+    let cancelled = false;
+    const cacheKey = `tattva-daily-wisdom-${dailyDate}`;
+    const cached = readStore(cacheKey, null);
+    if (cached?.verseId === dailyVerse.id && cached?.explanation) {
+      setDailyExplanation(cached.explanation);
+      setDailyLoading(false);
+      return undefined;
+    }
+    setDailyExplanation('');
+    setDailyLoading(true);
+    fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mode:'daily',verseId:dailyVerse.id}) })
+      .then(async response => { const data=await response.json(); if(!response.ok) throw new Error(data.error || 'Daily reflection unavailable'); if(!cancelled){setDailyExplanation(data.answer);localStorage.setItem(cacheKey,JSON.stringify({verseId:dailyVerse.id,explanation:data.answer}));} })
+      .catch(() => { if(!cancelled) setDailyExplanation('Pause with this teaching for a moment. Read the verse slowly, consider its place in the Gita, and notice what it may invite you to practise today. The AI reflection could not be loaded just now.'); })
+      .finally(() => { if(!cancelled) setDailyLoading(false); });
+    return () => { cancelled=true; };
+  }, [dailyDate,dailyVerse.id]);
   useEffect(()=>{ if(!running) return undefined; const id=setInterval(()=>setSeconds(s=>{if(s<=1){setRunning(false);return 0;}return s-1;}),1000); return ()=>clearInterval(id); },[running]);
   useEffect(()=>{ if(!toast) return undefined; const id=setTimeout(()=>setToast(''),2400); return ()=>clearTimeout(id); },[toast]);
 
@@ -109,10 +134,10 @@ function App() {
     <section className="welcome-row"><div><div className="eyebrow">A LITTLE SPACE FOR YOURSELF</div><h1>{displayName ? `Welcome, ${displayName}.` : 'Good to see you.'}</h1><p>Take a breath. Return to what matters.</p></div><div className="sun-mark"><Sun size={25}/></div></section>
     <section className="daily-hero">
       <div className="hero-art"><div className="hero-orbit orbit-a"/><div className="hero-orbit orbit-b"/><div className="hero-lotus"><Flower2 size={86} strokeWidth={0.8}/></div><span className="hero-om">ॐ</span></div>
-      <div className="hero-copy"><span className="eyebrow gold">YOUR DAILY MOMENT</span><h2>Wisdom for the life you’re living.</h2><p>Ancient teachings, gently brought into the present.</p><button className="primary-button" onClick={()=>{setTab('wisdom');setActiveVerse(VERSES[0]);}}>Explore today’s wisdom <ArrowRight size={15}/></button></div>
+      <div className="hero-copy"><span className="eyebrow gold">YOUR DAILY MOMENT</span><h2>Wisdom for the life you’re living.</h2><p>Ancient teachings, gently brought into the present.</p><button className="primary-button" onClick={()=>{setTab('wisdom');setActiveVerse(dailyVerse);}}>Explore today’s wisdom <ArrowRight size={15}/></button></div>
     </section>
     <section className="section-block"><div className="section-heading"><div><span className="eyebrow">PAUSE · READ · REFLECT</span><h2>Verse of the day</h2></div><button className="subtle-link" onClick={()=>setTab('wisdom')}>All wisdom <ArrowRight size={14}/></button></div>
-      <VerseCard verse={VERSES[0]} saved={saved.includes(VERSES[0].id)} onSave={toggleSave} language={language} featured onExplain={explainVerse}/>
+      <VerseCard verse={dailyVerse} saved={saved.includes(dailyVerse.id)} onSave={toggleSave} language={language} featured dailyExplanation={dailyExplanation} dailyLoading={dailyLoading} onExplain={explainVerse}/>
     </section>
     <section className="section-block"><div className="section-heading"><div><span className="eyebrow">MAKE SPACE FOR PEACE</span><h2>A practice for today</h2></div><button className="subtle-link" onClick={()=>setTab('practice')}>See all <ArrowRight size={14}/></button></div>
       <div className="practice-grid">{PRACTICES.map(item=><button className="practice-tile" key={item.id} onClick={()=>item.type==='journal'?setTab('practice'):openPractice(item)}><span className="tile-icon"><item.icon size={20}/></span><span className="tile-title">{item.title}</span><span className="tile-detail">{item.detail}</span><span className="tile-time"><Clock3 size={12}/>{item.duration}</span></button>)}</div>
