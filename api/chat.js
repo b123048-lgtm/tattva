@@ -43,6 +43,33 @@ export default async function handler(req, res) {
   if (!question) return res.status(400).json({ error: 'Please enter a question.' });
   if (question.length > 1000) return res.status(400).json({ error: 'Please keep your question under 1,000 characters.' });
 
+  if (req.body?.mode === 'daily') {
+    const verseId = typeof req.body?.verseId === 'string' ? req.body.verseId : '';
+    const verse = verseIndex.find(item => item.id === verseId);
+    if (!verse) return res.status(404).json({ error: 'The selected daily verse could not be found.' });
+    try {
+      const response = await fetch(GROQ_URL, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: MODEL, temperature: 0.35, max_completion_tokens: 420,
+          messages: [
+            { role: 'system', content: 'You are Tattva, a warm and thoughtful Bhagavad Gita companion. Explain only the supplied verse in accessible, spiritually sensitive language. Give the central meaning, a little context if it can be safely inferred, and one practical way to carry the teaching into daily life. Do not invent context, claim this is the only interpretation, or add unsupported scripture quotations. Write 2–3 short paragraphs, without headings or markdown lists. Make it feel like a calm daily reflection, not a lecture.' },
+            { role: 'user', content: `Give today’s reflection for Bhagavad Gita ${verse.chapter}.${verse.verse}. Translation context: ${verse.text}` }
+          ]
+        })
+      });
+      const payload = await response.json();
+      if (!response.ok) return res.status(502).json({ error: payload?.error?.message || 'Groq could not prepare today’s reflection.' });
+      const answer = payload?.choices?.[0]?.message?.content?.trim();
+      if (!answer) return res.status(502).json({ error: 'The model returned an empty daily reflection.' });
+      return res.status(200).json({ answer, verseId: verse.id, chapter: verse.chapter, verse: verse.verse });
+    } catch (error) {
+      console.error('Tattva daily wisdom error:', error);
+      return res.status(502).json({ error: 'Today’s reflection is temporarily unavailable.' });
+    }
+  }
+
   let stage = 'loading embedding model';
   try {
     const queryVector = await getQueryEmbedding(question);
