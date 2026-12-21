@@ -1,4 +1,4 @@
-const CACHE = 'tattva-shell-v1';
+const CACHE = 'tattva-shell-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './tattva-mark.svg'];
 
 self.addEventListener('install', event => {
