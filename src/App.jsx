@@ -222,7 +222,7 @@ function App() {
   const shareVerse = async verse => { const text=`${verse.sanskrit}\n\n${verse.english}\n\nBhagavad Gita ${verse.chapter}.${verse.verse} · Tattva`; try { if(navigator.share) await navigator.share({title:'A thought from the Bhagavad Gita',text}); else {await navigator.clipboard.writeText(text);setToast('Verse copied to clipboard');} } catch {} };
 
   const renderHome = () => <div className="page-content">
-    <section className="welcome-row"><div><div className="eyebrow">A LITTLE SPACE FOR YOURSELF</div><h1>{displayName ? `Welcome, ${displayName}.` : 'Good to see you.'}</h1><p>Take a breath. Return to what matters.</p></div><div className="sun-mark"><Sun size={25}/></div></section>
+    <section className="welcome-row"><div><div className="eyebrow">A LITTLE SPACE FOR YOURSELF</div><h1>{displayName ? `Welcome, ${displayName}.` : 'Good to see you.'}</h1><p>Take a breath. Return to what matters.</p></div></section>
     <section className="daily-hero">
       <div className="hero-art"><div className="hero-orbit orbit-a"/><div className="hero-orbit orbit-b"/><div className="hero-lotus"><Flower2 size={86} strokeWidth={0.8}/></div><span className="hero-om">ॐ</span></div>
       <div className="hero-copy"><span className="eyebrow gold">YOUR DAILY MOMENT</span><h2>Wisdom for the life you’re living.</h2><p>Ancient teachings, gently brought into the present.</p><button className="primary-button" onClick={()=>{setTab('wisdom');setActiveVerse(dailyVerse);}}>Explore today’s wisdom <ArrowRight size={15}/></button></div>
