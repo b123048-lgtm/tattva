@@ -466,3 +466,150 @@ body{cursor:var(--tattva-feather)}
 button,a,[role="button"],select,.clickable,.brand-button,.filter-chip,.nav-item,.practice-tile,.practice-row,.icon-button,.top-icon{cursor:var(--tattva-feather)}
 input,textarea,[contenteditable="true"]{cursor:text}
 @media(hover:none),(pointer:coarse){body,button,a,[role="button"],select,.clickable,.brand-button,.filter-chip,.nav-item,.practice-tile,.practice-row,.icon-button,.top-icon{cursor:auto}}
+
+
+/* TATTVA — Shrimad Bhagavad Gita palette: sacred parchment, Krishna indigo,
+   peacock teal, temple saffron and restrained antique gold. */
+:root{
+ --bg:#f5efe3;
+ --surface:#fffaf1;
+ --surface2:#eee3d0;
+ --text:#26334a;
+ --muted:#70798a;
+ --faint:#9a958b;
+ --gold:#a87835;
+ --gold2:#8d6129;
+ --line:#b58b5038;
+ --shadow:#1b2a4217;
+ --peacock:#172d4b;
+ --peacock2:#244666;
+ --saffron:#c77b3d;
+ --lotus:#bd7884;
+ --parchment:#f5efe3;
+ --gita-teal:#246e69;
+ --gita-ink:#172b48;
+ --gita-saffron:#c77b3d;
+ --gita-gold:#d8b46f;
+}
+:root[data-theme="dark"]{
+ color-scheme:dark;
+ --bg:#101c30;
+ --surface:#182941;
+ --surface2:#223751;
+ --text:#f4ecdc;
+ --muted:#c0c8d2;
+ --faint:#929daf;
+ --gold:#e2c181;
+ --gold2:#f0d9a6;
+ --line:#d7b87538;
+ --shadow:#0009;
+ --peacock:#0d1a2d;
+ --peacock2:#1b3553;
+ --saffron:#e0a05e;
+ --lotus:#d49aa3;
+ --parchment:#101c30;
+ --gita-teal:#4a9b91;
+ --gita-ink:#0d1a2d;
+ --gita-saffron:#e0a05e;
+ --gita-gold:#e5c783;
+}
+body{
+ background:
+  radial-gradient(ellipse at 8% 0%,#c68b4510,transparent 32%),
+  radial-gradient(ellipse at 95% 18%,#2a77700b,transparent 30%),
+  var(--bg);
+ color:var(--text);
+}
+:root[data-theme="dark"] body{
+ background:
+  radial-gradient(ellipse at 8% 0%,#b78b4820,transparent 32%),
+  radial-gradient(ellipse at 95% 18%,#2a77701a,transparent 30%),
+  var(--bg);
+}
+.topbar{border-bottom-color:var(--line)}
+.brand-emblem{background:linear-gradient(145deg,#246e691b,#c77b3d12);border-color:#b58b5066}
+.brand-name span,.gold{color:var(--gold)}
+.daily-hero{
+ background:
+  radial-gradient(circle at 15% 50%,#d7b87924,transparent 27%),
+  radial-gradient(circle at 88% 12%,#4e9a8c30,transparent 30%),
+  linear-gradient(112deg,#172d4b 0%,#203d5c 56%,#174c50 100%);
+ border:1px solid #d8b46f55;
+ box-shadow:0 18px 42px #1529431c,inset 0 1px #ffffff12;
+}
+.hero-art{color:#e2c181}
+.hero-orbit{border-color:#e2c18148}
+.hero-om{color:#f6e5bd}
+.hero-copy .eyebrow{color:#e7c98e}
+.hero-copy h2{color:#fff5e3}
+.hero-copy p{color:#d4dce0}
+.primary-button{
+ border:1px solid #e6c782;
+ background:linear-gradient(135deg,#f0d99e,#c98a43);
+ color:#26334a;
+ box-shadow:0 5px 16px #081a2b30;
+}
+.primary-button:hover{filter:brightness(1.07)}
+.verse-card{
+ background:var(--surface);
+ border-color:var(--line);
+}
+.verse-card.featured{
+ background:
+  radial-gradient(circle at 92% 10%,#347a7430,transparent 35%),
+  linear-gradient(125deg,#172d4b 0%,#203d5c 65%,#244c55 100%);
+ border-color:#d8b46f66;
+}
+.verse-card.featured .verse-topline .eyebrow,
+.verse-card.featured .verse-sanskrit{color:#e9c982}
+.verse-card.featured .verse-transliteration{color:#d0d8dc}
+.verse-card.featured .verse-translation{color:#f4ecdc}
+.verse-card.featured .verse-bottom{border-color:#e2c18140;color:#c5ced4}
+.verse-card.featured .text-action{color:#edce8d}
+.verse-card.featured .icon-button{color:#edce8d}
+.section-heading h2,.saved-subhead h2,.welcome-row h1,.page-intro h1{color:var(--text)}
+.eyebrow{color:var(--gita-teal)}
+:root[data-theme="dark"] .eyebrow{color:#9bc4b9}
+.top-icon,.icon-button{background:var(--surface);border-color:var(--line);color:var(--gold)}
+.top-icon:hover,.icon-button:hover{background:var(--surface2)}
+.practice-tile,.practice-row,.jaap-card,.journal-card,.settings-card{
+ background:var(--surface);
+ border-color:var(--line);
+}
+.tile-icon,.practice-row-icon,.settings-icon{
+ background:color-mix(in srgb,var(--gita-teal) 11%,transparent);
+ color:var(--gita-teal);
+}
+.filter-chip.active{
+ background:color-mix(in srgb,var(--saffron) 13%,transparent);
+ border-color:color-mix(in srgb,var(--saffron) 48%,transparent);
+ color:var(--gold2);
+}
+.library-note{
+ background:linear-gradient(100deg,color-mix(in srgb,var(--gita-teal) 9%,var(--surface)),var(--surface2));
+ border-color:var(--line);
+ color:var(--gita-teal);
+}
+.quote-strip{color:var(--gold);border-color:var(--line)}
+.bottom-nav{
+ background:color-mix(in srgb,var(--surface) 94%,transparent);
+ border:1px solid var(--line);
+ box-shadow:0 12px 35px var(--shadow);
+ backdrop-filter:blur(18px);
+}
+.nav-item.active{background:color-mix(in srgb,var(--gita-teal) 13%,var(--surface2));color:var(--gita-teal)}
+.nav-item{color:var(--muted)}
+.verse-artwork{border-color:#c49a5b70}
+.daily-ai-meaning{
+ background:color-mix(in srgb,var(--gita-teal) 9%,var(--surface));
+ border-color:color-mix(in srgb,var(--gita-teal) 24%,transparent);
+}
+.daily-meaning-heading{color:var(--gita-teal)}
+:root[data-theme="dark"] .daily-ai-meaning{background:#2b665c24}
+:root[data-theme="dark"] .nav-item.active{background:#3b827426;color:#b8d8c9}
+:root[data-theme="dark"] .tile-icon,
+:root[data-theme="dark"] .practice-row-icon,
+:root[data-theme="dark"] .settings-icon{background:#4a9b9126;color:#9bcfc1}
+@media(prefers-reduced-motion:reduce){
+ .hero-orbit,.hero-lotus{animation:none}
+}
