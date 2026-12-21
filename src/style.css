@@ -343,3 +343,26 @@ body{background:radial-gradient(ellipse at 50% -18%,#d9c49b38,transparent 47%),l
 @keyframes intro-shimmer{to{transform:translateX(100%)}}
 @media(max-width:560px){.intro-cosmos{width:184px;height:184px}.intro-om{font-size:72px}.intro-lotus{font-size:112px}.intro-mantra{max-width:330px}.intro-transliteration{font-size:8px;letter-spacing:1.8px}.daily-hero{gap:12px;padding:22px 18px}.hero-art{width:145px;height:160px}}
 @media(prefers-reduced-motion:reduce){.sacred-intro *,.sacred-intro::after{animation:none!important}.sacred-intro{transition:opacity .18s ease,visibility .18s ease}}
+
+
+/* Verse cards pair scripture with a bespoke, verse-aware illustrated vignette. */
+.verse-card-content{display:grid;grid-template-columns:minmax(0,1fr) 190px;align-items:center;gap:24px}
+.verse-card-copy{min-width:0}
+.verse-artwork{position:relative;width:100%;max-width:190px;aspect-ratio:240/190;justify-self:end;overflow:hidden;border:1px solid #c7a56c55;border-radius:12px;background:#e8d5b2;box-shadow:0 8px 22px #172b4012}
+.verse-artwork svg{display:block;width:100%;height:100%;object-fit:cover}
+.art-caption{position:absolute;left:0;right:0;bottom:0;padding:17px 7px 6px;background:linear-gradient(transparent,#142a49b8);color:#fff0d0;text-align:center;font-size:7px;font-weight:750;letter-spacing:1.25px}
+.verse-card.featured .verse-card-content{grid-template-columns:minmax(0,1fr) 210px;gap:27px}
+.verse-card.featured .verse-artwork{max-width:210px;border-color:#e5c57c88;box-shadow:0 12px 30px #07172a35}
+@media(max-width:680px){
+ .verse-card-content,.verse-card.featured .verse-card-content{grid-template-columns:minmax(0,1fr) 118px;gap:13px}
+ .verse-artwork,.verse-card.featured .verse-artwork{max-width:118px;border-radius:9px}
+ .art-caption{font-size:5.5px;letter-spacing:.7px;padding:14px 4px 5px}
+ .verse-sanskrit{font-size:clamp(17px,3.5vw,21px)}
+}
+@media(max-width:420px){
+ .verse-card-content,.verse-card.featured .verse-card-content{grid-template-columns:minmax(0,1fr) 94px;gap:10px}
+ .verse-artwork,.verse-card.featured .verse-artwork{max-width:94px}
+ .verse-transliteration{font-size:10px}
+ .verse-translation{font-size:12px;line-height:1.65}
+}
+@media(prefers-reduced-motion:reduce){.verse-artwork{scroll-behavior:auto}}
