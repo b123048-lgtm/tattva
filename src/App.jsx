@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import gitaData from './data/gita.json';
@@ -121,7 +121,7 @@ function VerseArtwork({ verse }) {
   </div>;
 }
 
-function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen, onExplain, dailyExplanation='', dailyLoading=false }) {
+function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen, onExplain, onShare, dailyExplanation='', dailyLoading=false }) {
   const [expanded,setExpanded] = useState(false);
   return <article id={`verse-${verse.id}`} className={`verse-card ${featured ? 'featured' : ''}`}>
     <div className="verse-topline"><span className="eyebrow">{featured ? 'TODAY’S WISDOM' : `BHAGAVAD GITA · ${verse.chapter}.${verse.verse}`}</span><button className="icon-button" onClick={()=>onSave(verse.id)} aria-label={saved ? 'Remove bookmark' : 'Save verse'}>{saved ? <BookmarkCheck size={17}/> : <Bookmark size={17}/>}</button></div>
@@ -135,8 +135,39 @@ function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen
       </div>
       <VerseArtwork verse={verse}/>
     </div>
-    <div className="verse-bottom"><span>Bhagavad Gita · {verse.chapter}.{verse.verse}</span><div className="verse-actions"><button className="verse-explain-button" onClick={()=>onExplain?.(verse)}><Sparkles size={13}/> AI explain</button><button className="text-action" onClick={()=>{setExpanded(v=>!v);onOpen?.(verse);}}>{expanded ? 'Show less' : 'Reflect on this'} <ArrowRight size={14}/></button></div></div>
+    <div className="verse-bottom"><span>Bhagavad Gita · {verse.chapter}.{verse.verse}</span><div className="verse-actions"><button className="verse-share-button" onClick={()=>onShare?.(verse)} aria-label="Create shareable shloka card" title="Create shareable shloka card"><Share2 size={13}/> Share card</button><button className="verse-explain-button" onClick={()=>onExplain?.(verse)}><Sparkles size={13}/> AI explain</button><button className="text-action" onClick={()=>{setExpanded(v=>!v);onOpen?.(verse);}}>{expanded ? 'Show less' : 'Reflect on this'} <ArrowRight size={14}/></button></div></div>
   </article>;
+}
+
+const SOUND_OPTIONS = [
+  { id:'flute', title:'Krishna flute', detail:'A gentle, meditative flute-like melody', icon:'♪' },
+  { id:'bells', title:'Temple bells', detail:'Soft, resonant bell tones', icon:'♢' },
+  { id:'rain', title:'Gentle rain', detail:'A steady rainfall ambience', icon:'☂' },
+  { id:'river', title:'Flowing river', detail:'A soft stream of flowing water', icon:'≈' },
+  { id:'om', title:'Meditation drone', detail:'A quiet sustained ambient tone', icon:'ॐ' }
+];
+
+function startSoundscape(kind) {
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass) throw new Error('Audio playback is not supported in this browser.');
+  const context=new AudioContextClass(), master=context.createGain(), nodes=[], intervals=[];
+  master.gain.value=0.0001;master.connect(context.destination);master.gain.setTargetAtTime(0.2,context.currentTime,0.8);
+  const addOsc=(frequency,type='sine',volume=0.06)=>{const oscillator=context.createOscillator(),gain=context.createGain();oscillator.type=type;oscillator.frequency.value=frequency;gain.gain.value=volume;oscillator.connect(gain);gain.connect(master);oscillator.start();nodes.push(oscillator,gain);return {oscillator,gain};};
+  if(kind==='flute'){
+    const lead=addOsc(392,'sine',0.05),melody=[392,440,523.25,440,392,329.63,349.23,392,440,523.25,587.33,523.25];let step=0;
+    const play=()=>{lead.oscillator.frequency.setTargetAtTime(melody[step%melody.length],context.currentTime,0.2);step++;};play();intervals.push(setInterval(play,1150));
+  }else if(kind==='bells'){
+    const strike=()=>[523.25,659.25,783.99].forEach((frequency,index)=>{const tone=context.createOscillator(),gain=context.createGain();tone.type='sine';tone.frequency.value=frequency;gain.gain.setValueAtTime(0.0001,context.currentTime);gain.gain.exponentialRampToValueAtTime(0.045/(index+1),context.currentTime+0.03);gain.gain.exponentialRampToValueAtTime(0.0001,context.currentTime+3.1);tone.connect(gain);gain.connect(master);tone.start();tone.stop(context.currentTime+3.2);nodes.push(tone,gain);});strike();intervals.push(setInterval(strike,3600));
+  }else if(kind==='om'){[110,164.81,220].forEach((frequency,index)=>addOsc(frequency,'sine',0.025/(index+1)));}
+  else{
+    const buffer=context.createBuffer(1,context.sampleRate*3,context.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<data.length;i++) data[i]=(Math.random()*2-1)*(kind==='rain'?0.55:0.3);
+    const source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
+    source.buffer=buffer;source.loop=true;filter.type='lowpass';filter.frequency.value=kind==='rain'?1700:650;gain.gain.value=kind==='rain'?0.2:0.27;
+    source.connect(filter);filter.connect(gain);gain.connect(master);source.start();nodes.push(source,filter,gain);
+  }
+  context.resume();
+  return {stop:()=>{intervals.forEach(clearInterval);try{master.gain.setTargetAtTime(0.0001,context.currentTime,0.18);}catch{}window.setTimeout(()=>context.close().catch(()=>{}),900);}};
 }
 
 function App() {
@@ -161,6 +192,8 @@ function App() {
   const [journalText,setJournalText] = useState('');
   const [toast,setToast] = useState('');
   const [reminder,setReminder] = useState(false);
+  const [activeSound,setActiveSound] = useState('');
+  const soundRef = useRef(null);
   const [displayName,setDisplayName] = useState(()=>localStorage.getItem('tattva-name') || '');
   const [chatMessages,setChatMessages] = useState([{role:'assistant',content:'Namaste. I’m here to help you explore the Bhagavad Gita. Ask me about its teachings, a life situation, or a specific verse. I’ll ground my answers in the verses and show you the references.'}]);
   const [chatInput,setChatInput] = useState('');
@@ -204,6 +237,7 @@ function App() {
   }, [dailyDate,dailyVerse.id]);
   useEffect(()=>{ if(!running) return undefined; const id=setInterval(()=>setSeconds(s=>{if(s<=1){setRunning(false);return 0;}return s-1;}),1000); return ()=>clearInterval(id); },[running]);
   useEffect(()=>{ if(!toast) return undefined; const id=setTimeout(()=>setToast(''),2400); return ()=>clearTimeout(id); },[toast]);
+  useEffect(()=>()=>{soundRef.current?.stop();},[]);
 
   useEffect(()=>{ if(!pendingVerseId) setCurrentPage(1); },[query,chapter,pendingVerseId]);
   useEffect(()=>{ if(!pendingVerseId || tab!=='wisdom') return; const id=requestAnimationFrame(()=>{ const target=document.getElementById(`verse-${pendingVerseId}`); target?.scrollIntoView({behavior:'smooth',block:'center'}); target?.classList.add('verse-highlight'); setTimeout(()=>target?.classList.remove('verse-highlight'),1800); setPendingVerseId(null); }); return ()=>cancelAnimationFrame(id); },[pendingVerseId,tab,currentPage,query,chapter]);
@@ -219,7 +253,34 @@ function App() {
   const openPractice = item => { setPractice(item); setSeconds(item.type==='breath'?180:item.type==='journal'?120:300); setRunning(false); };
   const saveJournal = () => { if(!journalText.trim()) return; setJournal(items=>[{id:Date.now(),text:journalText.trim(),date:new Date().toLocaleDateString()},...items]);setJournalText('');setToast('Reflection saved on this device'); };
   const formatTime = value => `${Math.floor(value/60).toString().padStart(2,'0')}:${(value%60).toString().padStart(2,'0')}`;
-  const shareVerse = async verse => { const text=`${verse.sanskrit}\n\n${verse.english}\n\nBhagavad Gita ${verse.chapter}.${verse.verse} · Tattva`; try { if(navigator.share) await navigator.share({title:'A thought from the Bhagavad Gita',text}); else {await navigator.clipboard.writeText(text);setToast('Verse copied to clipboard');} } catch {} };
+  const shareVerse = async verse => {
+    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
+    const ctx=canvas.getContext('2d');if(!ctx){setToast('Could not create the shloka card');return;}
+    const bg=ctx.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,'#142b49');bg.addColorStop(.58,'#1d4657');bg.addColorStop(1,'#10263f');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
+    const glow=ctx.createRadialGradient(850,180,10,850,180,520);glow.addColorStop(0,'rgba(215,181,111,.25)');glow.addColorStop(1,'rgba(215,181,111,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,1080,800);
+    ctx.strokeStyle='rgba(225,195,130,.42)';ctx.lineWidth=2;[420,455,490].forEach(r=>{ctx.beginPath();ctx.arc(540,675,r,0,Math.PI*2);ctx.stroke();});
+    ctx.fillStyle='#e7c98e';ctx.font='42px serif';ctx.textAlign='center';ctx.fillText('ॐ',540,115);
+    ctx.font='600 25px Arial';ctx.fillText('TATTVA  ·  WISDOM WITHIN',540,180);
+    ctx.font='500 23px Arial';ctx.fillStyle='#e5c58a';ctx.fillText('BHAGAVAD GITA  ·  '+verse.chapter+'.'+verse.verse,540,265);
+    ctx.fillStyle='#fff0d0';
+    const wrap=(text,maxWidth,font,lineHeight,startY,maxLines)=>{ctx.font=font;const words=text.replace(/\n/g,' ').split(/\s+/);let line='',y=startY,lines=0;for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,540,y);line=word;y+=lineHeight;lines++;if(lines>=maxLines)return y;}else line=test;}if(line){ctx.fillText(line,540,y);y+=lineHeight;}return y;};
+    let y=wrap(verse.sanskrit,850,'46px "Noto Serif Devanagari", serif',76,365,7)+30;
+    y=wrap(verse.english,820,'30px Georgia, serif',48,y,7)+36;
+    if(verse.transliteration){ctx.fillStyle='#d8c8a6';y=wrap(verse.transliteration,800,'italic 20px Georgia, serif',34,y,3)+45;}
+    ctx.strokeStyle='#d9b66e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(390,Math.min(y,1160));ctx.lineTo(690,Math.min(y,1160));ctx.stroke();
+    ctx.fillStyle='#e9d6ae';ctx.font='22px Arial';ctx.fillText('DISCOVER THE WISDOM WITHIN',540,1240);
+    ctx.fillStyle='rgba(255,245,224,.68)';ctx.font='18px Arial';ctx.fillText('TATTVA  ·  A DAILY SPIRITUAL COMPANION',540,1290);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob){setToast('Could not export the shloka card');return;}
+    const file=new File([blob],'tattva-bhagavad-gita-'+verse.chapter+'-'+verse.verse+'.png',{type:'image/png'});
+    try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Bhagavad Gita · Tattva',text:'A moment of wisdom from TATTVA.'});}
+      else{const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=file.name;link.click();URL.revokeObjectURL(url);setToast('Shloka card saved as an image');}
+    }catch(error){if(error.name!=='AbortError')setToast('Unable to share this card on this device');}
+  };
+  const toggleSound = kind => {
+    if(activeSound===kind){soundRef.current?.stop();soundRef.current=null;setActiveSound('');return;}
+    soundRef.current?.stop();soundRef.current=null;
+    try{soundRef.current=startSoundscape(kind);setActiveSound(kind);}catch(error){setToast(error.message||'Audio could not start');}
+  };
 
   const renderHome = () => <div className="page-content">
     <section className="welcome-row"><div><div className="eyebrow">A LITTLE SPACE FOR YOURSELF</div><h1>{displayName ? `Welcome, ${displayName}.` : 'Good to see you.'}</h1><p>Take a breath. Return to what matters.</p></div></section>
@@ -228,7 +289,7 @@ function App() {
       <div className="hero-copy"><span className="eyebrow gold">YOUR DAILY MOMENT</span><h2>Wisdom for the life you’re living.</h2><p>Ancient teachings, gently brought into the present.</p><button className="primary-button" onClick={()=>{setTab('wisdom');setActiveVerse(dailyVerse);}}>Explore today’s wisdom <ArrowRight size={15}/></button></div>
     </section>
     <section className="section-block"><div className="section-heading"><div><span className="eyebrow">PAUSE · READ · REFLECT</span><h2>Verse of the day</h2></div><button className="subtle-link" onClick={()=>setTab('wisdom')}>All wisdom <ArrowRight size={14}/></button></div>
-      <VerseCard verse={dailyVerse} saved={saved.includes(dailyVerse.id)} onSave={toggleSave} language={language} featured dailyExplanation={dailyExplanation} dailyLoading={dailyLoading} onExplain={explainVerse}/>
+      <VerseCard verse={dailyVerse} saved={saved.includes(dailyVerse.id)} onSave={toggleSave} language={language} featured dailyExplanation={dailyExplanation} dailyLoading={dailyLoading} onExplain={explainVerse} onShare={shareVerse}/>
     </section>
     <section className="section-block"><div className="section-heading"><div><span className="eyebrow">MAKE SPACE FOR PEACE</span><h2>A practice for today</h2></div><button className="subtle-link" onClick={()=>setTab('practice')}>See all <ArrowRight size={14}/></button></div>
       <div className="practice-grid">{PRACTICES.map(item=><button className="practice-tile" key={item.id} onClick={()=>item.type==='journal'?setTab('practice'):openPractice(item)}><span className="tile-icon"><item.icon size={20}/></span><span className="tile-title">{item.title}</span><span className="tile-detail">{item.detail}</span><span className="tile-time"><Clock3 size={12}/>{item.duration}</span></button>)}</div>
@@ -241,7 +302,7 @@ function App() {
     <div className="library-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by verse, feeling or topic…"/>{query&&<button onClick={()=>setQuery('')} aria-label="Clear search"><X size={16}/></button>}</div>
     <div className="filter-row"><ListFilter size={15}/>{[0,...Array.from({length:18},(_,i)=>i+1)].map(n=><button key={n} className={chapter===n?'filter-chip active':'filter-chip'} onClick={()=>setChapter(n)}>{n===0?'All chapters':`Chapter ${n}`}</button>)}</div>
     <div className="library-note"><BookOpen size={18}/><div><b>Bhagavad Gita</b><span>Complete collection · 18 chapters · {VERSES.length} shlokas · Sanskrit, transliteration & English</span></div><ChevronDown size={16}/></div>
-    <div className="verse-list">{pageVerses.map(v=><VerseCard key={v.id} verse={v} saved={saved.includes(v.id)} onSave={toggleSave} language={language} onExplain={explainVerse}/>)}</div>
+    <div className="verse-list">{pageVerses.map(v=><VerseCard key={v.id} verse={v} saved={saved.includes(v.id)} onSave={toggleSave} language={language} onExplain={explainVerse} onShare={shareVerse}/>)}</div>
     {filteredVerses.length>0&&<div className="pagination"><span>Showing {pageStart}–{pageEnd} of {filteredVerses.length} verses</span><div className="pagination-controls"><button className="page-button" onClick={()=>setCurrentPage(p=>Math.max(1,p-1))} disabled={currentPage===1}>Previous</button><span className="page-indicator">Page {currentPage} of {pageCount}</span><button className="page-button" onClick={()=>setCurrentPage(p=>Math.min(pageCount,p+1))} disabled={currentPage===pageCount}>Next</button></div></div>}
     {filteredVerses.length===0&&<div className="empty-state"><Search size={28}/><h3>No verses found</h3><p>Try another word or choose a different topic.</p></div>}
     <p className="content-disclaimer">Complete verse collection sourced from a public-domain English translation (Shri Purohit Swami, with Swami Sivananda fallback). Some editions number Chapter 13 differently, so verse counts may vary by edition. Translation wording and interpretation vary by tradition.</p>
@@ -272,6 +333,7 @@ function App() {
         <div className="jaap-footer"><span>Gentle progress, one name at a time.</span><button onClick={()=>setJaap(0)}><RotateCcw size={13}/> Reset</button></div>
       </div>
     </section>
+    <section className="section-block sound-library"><div className="section-heading"><div><span className="eyebrow">LISTEN · PAUSE · BE PRESENT</span><h2>Spiritual sound library</h2></div><Headphones size={20}/></div><p className="sound-intro">Choose a gentle soundscape to accompany prayer, reading or stillness. Audio plays only while this page is open.</p><div className="sound-grid">{SOUND_OPTIONS.map(item=><button type="button" key={item.id} className={activeSound===item.id?'sound-tile playing':'sound-tile'} onClick={()=>toggleSound(item.id)}><span className="sound-symbol">{item.icon}</span><span className="sound-copy"><b>{item.title}</b><small>{item.detail}</small></span><span className="sound-control">{activeSound===item.id?<><span className="sound-bars"><i/><i/><i/></span><Pause size={16}/></>:<Play size={16}/>}</span></button>)}</div>{activeSound&&<div className="sound-now-playing"><span className="sound-live-dot"/><span>NOW PLAYING · {SOUND_OPTIONS.find(item=>item.id===activeSound)?.title}</span><button onClick={()=>toggleSound(activeSound)}>Stop sound</button></div>}</section>
     <section className="section-block journal-section" id="journal-box"><div className="section-heading"><div><span className="eyebrow">WRITE WITHOUT JUDGEMENT</span><h2>Daily reflection</h2></div><NotebookPen size={20}/></div>
       <div className="journal-card"><label className="field-label" htmlFor="journal-entry">WHAT IS ON YOUR MIND TODAY?</label><textarea id="journal-entry" value={journalText} onChange={e=>setJournalText(e.target.value)} placeholder="Today, I am grateful for… or, something I want to let go of…"/><div className="journal-actions"><span>Saved privately on this device</span><button className="primary-button small" onClick={saveJournal} disabled={!journalText.trim()}>Save reflection <Send size={14}/></button></div></div>
     </section>
