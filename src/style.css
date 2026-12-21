@@ -613,3 +613,29 @@ body{
 @media(prefers-reduced-motion:reduce){
  .hero-orbit,.hero-lotus{animation:none}
 }
+
+
+/* Shareable scripture artwork and immersive spiritual sound library. */
+.verse-share-button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:7px 9px;background:color-mix(in srgb,var(--gita-teal) 7%,var(--surface));color:var(--gita-teal);font-size:10px;font-weight:700;transition:background .2s,border-color .2s,transform .2s}
+.verse-share-button:hover{background:color-mix(in srgb,var(--gita-teal) 14%,var(--surface));border-color:color-mix(in srgb,var(--gita-teal) 42%,transparent);transform:translateY(-1px)}
+.verse-card.featured .verse-share-button{background:#f3e4c51a;border-color:#e7c98e55;color:#f2d9a7}
+.sound-library{margin-top:34px}
+.sound-intro{max-width:650px;margin:-3px 0 16px;color:var(--muted);font-size:13px;line-height:1.7}
+.sound-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.sound-tile{display:flex;align-items:center;gap:13px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);text-align:left;transition:border-color .2s,background .2s,transform .2s}
+.sound-tile:hover{border-color:color-mix(in srgb,var(--gita-teal) 48%,transparent);transform:translateY(-1px)}
+.sound-tile.playing{background:color-mix(in srgb,var(--gita-teal) 9%,var(--surface));border-color:color-mix(in srgb,var(--gita-teal) 48%,transparent)}
+.sound-symbol{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--gita-gold) 17%,var(--surface));color:var(--gold2);font-family:serif;font-size:23px}
+.sound-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.sound-copy b{font-size:12px;font-weight:700}
+.sound-copy small{color:var(--muted);font-size:10px;line-height:1.45}
+.sound-control{display:flex;align-items:center;gap:7px;color:var(--gita-teal)}
+.sound-bars{display:flex;align-items:center;gap:2px;height:17px}
+.sound-bars i{display:block;width:2px;height:7px;border-radius:2px;background:currentColor;animation:sound-wave .7s ease-in-out infinite alternate}
+.sound-bars i:nth-child(2){height:14px;animation-delay:.2s}.sound-bars i:nth-child(3){height:9px;animation-delay:.4s}
+.sound-now-playing{display:flex;align-items:center;gap:9px;margin-top:13px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;color:var(--gita-teal);font-size:9px;font-weight:750;letter-spacing:1.1px}
+.sound-live-dot{width:7px;height:7px;border-radius:50%;background:#4a9b76;box-shadow:0 0 0 4px #4a9b761c}
+.sound-now-playing button{margin-left:auto;border:0;background:transparent;color:var(--gold2);font-size:10px;font-weight:700}
+@keyframes sound-wave{to{transform:scaleY(.4);opacity:.55}}
+@media(max-width:560px){.sound-grid{grid-template-columns:1fr;gap:8px}.sound-tile{padding:12px}.sound-symbol{width:38px;height:38px;flex-basis:38px}.verse-share-button{font-size:8px;padding:6px 7px}.verse-actions{gap:5px}}
+@media(prefers-reduced-motion:reduce){.sound-bars i{animation:none}}
