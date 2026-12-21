@@ -4,7 +4,7 @@
   "description": "A daily companion for wisdom, devotion and inner peace.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#17150f",
-  "theme_color": "#17150f",
+  "background_color": "#0c1a30",
+  "theme_color": "#142a49",
   "icons": [{ "src": "/tattva-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
