@@ -39,7 +39,7 @@ const NAV = [
 const readStore = (key, fallback) => { try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; } catch { return fallback; } };
 
 function Brand({ compact=false }) {
-  return <div className={`brand-lockup ${compact ? 'compact' : ''}`}><div className="brand-emblem"><Flower2 size={22} strokeWidth={1.35}/></div><div><div className="brand-name">tattva<span>.</span></div>{!compact && <div className="brand-caption">WISDOM · DEVOTION · INNER PEACE</div>}</div></div>;
+  return <div className={`brand-lockup ${compact ? 'compact' : ''}`}><div className="brand-emblem"><span className="brand-om-glyph" aria-hidden="true">ॐ</span></div><div><div className="brand-name">tattva<span>.</span></div>{!compact && <div className="brand-caption">WISDOM · DEVOTION · INNER PEACE</div>}</div></div>;
 }
 
 function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen, onExplain, dailyExplanation='', dailyLoading=false }) {
@@ -57,6 +57,7 @@ function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen
 
 function App() {
   const [tab,setTab] = useState('home');
+  const [introPhase,setIntroPhase] = useState('enter');
   const [language,setLanguage] = useState(()=>localStorage.getItem('tattva-language') || 'en');
   const [theme,setTheme] = useState(()=>localStorage.getItem('tattva-theme') || 'light');
   const [saved,setSaved] = useState(()=>readStore('tattva-saved',[]));
@@ -93,6 +94,12 @@ function App() {
   useEffect(()=>{ localStorage.setItem('tattva-journal',JSON.stringify(journal)); },[journal]);
   useEffect(()=>{ localStorage.setItem('tattva-language',language); },[language]);
   useEffect(()=>{ localStorage.setItem('tattva-theme',theme); document.documentElement.dataset.theme=theme; },[theme]);
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const exitTimer = window.setTimeout(() => setIntroPhase('exit'), reduced ? 650 : 2450);
+    const finishTimer = window.setTimeout(() => setIntroPhase('done'), reduced ? 900 : 3150);
+    return () => { window.clearTimeout(exitTimer); window.clearTimeout(finishTimer); };
+  }, []);
   useEffect(()=>{ localStorage.setItem('tattva-name',displayName); },[displayName]);
   useEffect(() => {
     let cancelled = false;
@@ -204,14 +211,23 @@ function App() {
     <div className="privacy-note"><Check size={15}/> Your bookmarks, preferences and journal stay in this browser. Clearing site data will remove them.</div>
   </div>;
 
-  return <div className="app-shell">
+  return <><div className="app-shell">
     <header className="topbar"><button className="brand-button" onClick={()=>setTab('home')} aria-label="Tattva home"><Brand/></button><div className="topbar-actions"><button className="top-icon" onClick={()=>setLanguage(l=>l==='en'?'hi':'en')} title="Switch language"><Languages size={17}/></button><button className="top-icon" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')} title="Switch theme">{theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}</button></div></header>
     <main>{tab==='home'?renderHome():tab==='wisdom'?renderWisdom():tab==='chat'?renderChat():tab==='practice'?renderPractice():tab==='saved'?renderSaved():renderProfile()}</main>
     <footer className="app-footer"><Brand compact/><span>ANCIENT WISDOM · EVERYDAY LIFE</span></footer>
     <nav className="bottom-nav" aria-label="Main navigation">{NAV.map(item=><button key={item.id} className={tab===item.id?'nav-item active':'nav-item'} onClick={()=>setTab(item.id)}><item.icon size={19} strokeWidth={tab===item.id?2:1.6}/><span>{item.label}</span></button>)}</nav>
     {toast&&<div className="toast"><Check size={15}/>{toast}</div>}
     {practice&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget){setPractice(null);setRunning(false);}}}><section className="practice-modal" role="dialog" aria-modal="true" aria-label={practice.title}><button className="modal-close" onClick={()=>{setPractice(null);setRunning(false);}}><X size={18}/></button><div className="modal-symbol"><Wind size={28}/></div><span className="eyebrow">A QUIET MOMENT</span><h2>{practice.title}</h2><p>{practice.type==='breath'?'Breathe in gently. Exhale slowly. Let your attention rest on this moment.':'Sit comfortably. Let your shoulders soften and allow the mind to settle.'}</p>{practice.type==='breath'?<div className={running?'breath-orb breathing':'breath-orb'}><span>{running?'Breathe':'Ready'}</span></div>:<div className="timer-display">{formatTime(seconds)}</div>}<div className="timer-controls"><button className="primary-button" onClick={()=>{if(seconds===0)setSeconds(practice.type==='breath'?180:300);setRunning(v=>!v);}}>{running?<Pause size={16}/>:<Play size={16}/>} {running?'Pause':'Begin practice'}</button><button className="round-outline" onClick={()=>{setRunning(false);setSeconds(practice.type==='breath'?180:300);}}><RotateCcw size={16}/></button></div><span className="modal-footnote">There is no need to get it perfect. Simply begin.</span></section></div>}
-  </div>;
+  </div>
+    {introPhase !== 'done' && <div className={`sacred-intro ${introPhase === 'exit' ? 'is-leaving' : ''}`} role="status" aria-live="polite" aria-label="Opening Tattva">
+      <div className="intro-cosmos" aria-hidden="true"><span className="intro-ring ring-one"/><span className="intro-ring ring-two"/><span className="intro-ring ring-three"/><span className="intro-lotus">✺</span><span className="intro-om">ॐ</span></div>
+      <div className="intro-mantra" lang="sa">ॐ नमो भगवते वासुदेवाय</div>
+      <div className="intro-transliteration">OM NAMO BHAGAVATE VĀSUDEVĀYA</div>
+      <div className="intro-rule"><span/></div>
+      <div className="intro-brand">TATTVA</div>
+      <div className="intro-subtitle">WISDOM · DEVOTION · INNER PEACE</div>
+    </div>}
+  </>;
 }
 
 export default App;
