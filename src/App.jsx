@@ -42,15 +42,99 @@ function Brand({ compact=false }) {
   return <div className={`brand-lockup ${compact ? 'compact' : ''}`}><div className="brand-emblem"><span className="brand-om-glyph" aria-hidden="true">ॐ</span></div><div><div className="brand-name">tattva<span>.</span></div>{!compact && <div className="brand-caption">WISDOM · DEVOTION · INNER PEACE</div>}</div></div>;
 }
 
+function getVerseScene(verse) {
+  const text = `${verse.english} ${verse.transliteration}`.toLowerCase();
+  if (/battle|warrior|army|weapon|bow|arrow|fight|war|kuru|arjuna|krishna|chariot|drona|bhishma|duryodhana/.test(text)) return 'kurukshetra';
+  if (/meditat|mind|still|silence|yoga|concentrat|breath|peace|calm|self-control/.test(text)) return 'stillness';
+  if (/devot|worship|love|lord|divine|surrender|faith|prayer|supreme/.test(text)) return 'devotion';
+  if (/knowledge|wisdom|learn|teach|understand|truth|soul|eternal|light/.test(text)) return 'wisdom';
+  if (/action|duty|work|act|perform|effort|path|world|responsib|desireless/.test(text)) return 'action';
+  if (/universe|cosmic|form|creation|infinite|all beings|everywhere|nature/.test(text)) return 'cosmic';
+  return ['wisdom','action','devotion','stillness','cosmic'][((verse.chapter * 37 + verse.verse * 13) % 5)];
+}
+
+function VerseArtwork({ verse }) {
+  const scene = getVerseScene(verse);
+  const seed = verse.chapter * 17 + verse.verse * 7;
+  const shift = seed % 18;
+  return <div className={`verse-artwork scene-${scene}`} role="img" aria-label={`Illustration inspired by Bhagavad Gita ${verse.chapter} verse ${verse.verse}`}>
+    <svg viewBox="0 0 240 190" aria-hidden="true">
+      <defs>
+        <linearGradient id={`sky-${verse.id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f4dfb2"/><stop offset="1" stopColor="#c88d58"/></linearGradient>
+        <linearGradient id={`ground-${verse.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9c7958"/><stop offset="1" stopColor="#43566a"/></linearGradient>
+        <radialGradient id={`halo-${verse.id}`}><stop offset="0" stopColor="#fff1c9" stopOpacity=".95"/><stop offset="1" stopColor="#e7bd73" stopOpacity="0"/></radialGradient>
+      </defs>
+      <rect width="240" height="190" rx="12" fill={`url(#sky-${verse.id})`}/>
+      <circle cx={172-shift/3} cy={47+shift/5} r="29" fill={`url(#halo-${verse.id})`}/>
+      <circle cx={172-shift/3} cy={47+shift/5} r="11" fill="#fff0c9" opacity=".9"/>
+      <path d="M0 116 Q42 78 83 112 T165 103 T240 109 V190 H0Z" fill="#63766d" opacity=".58"/>
+      <path d="M0 139 Q50 105 102 139 T194 128 T240 133 V190 H0Z" fill="#344d59" opacity=".7"/>
+      <path d="M0 158 Q62 139 120 157 T240 151 V190 H0Z" fill={`url(#ground-${verse.id})`} opacity=".8"/>
+      {scene === 'kurukshetra' && <g stroke="#24394a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M37 133 L52 103 L69 133 M45 116 L62 116 M52 103 L52 91"/>
+        <path d="M87 128 L104 98 L121 128 M95 111 L113 111 M104 98 L104 86"/>
+        <path d="M133 135 L133 111 L184 111 L196 135 Z" fill="#b98a4c" stroke="#5e4b3c"/>
+        <circle cx="145" cy="141" r="12" fill="none" stroke="#e8c47d" strokeWidth="4"/><circle cx="184" cy="141" r="12" fill="none" stroke="#e8c47d" strokeWidth="4"/>
+        <path d="M146 109 Q153 91 164 104 L172 111 M161 101 L174 88 M171 88 L181 91" fill="none"/>
+        <path d="M133 111 Q112 96 93 108 M93 108 L84 96" fill="none"/>
+        <path d="M24 151 L24 119 M19 125 L24 116 L29 125" fill="none" opacity=".6"/>
+      </g>}
+      {scene === 'stillness' && <g stroke="#24394a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M43 144 Q58 117 76 101 Q88 86 102 101 M76 101 Q63 80 49 73 M76 101 Q98 76 111 69" fill="none" stroke="#425e50" strokeWidth="7"/>
+        <path d="M76 102 L76 151 M76 117 L58 132 M76 118 L94 131" stroke="#425e50" strokeWidth="5"/>
+        <circle cx="145" cy="111" r="9" fill="#24394a" stroke="none"/><path d="M145 121 Q129 133 139 143 L158 143 Q166 132 153 121Z" fill="#24394a"/>
+        <path d="M138 141 Q120 151 132 157 L160 157 Q171 151 153 141" fill="#24394a"/>
+        <path d="M118 160 Q145 151 174 160" fill="none" stroke="#e8c47d"/>
+      </g>}
+      {scene === 'devotion' && <g stroke="#5b4550" strokeWidth="2.5" strokeLinejoin="round">
+        <path d="M89 145 V101 L120 75 L151 101 V145Z" fill="#c18c59"/>
+        <path d="M108 145 V113 Q120 97 132 113 V145" fill="#344d59"/>
+        <path d="M78 102 L120 65 L162 102 M99 89 V78 H141 V89" fill="none" stroke="#f7e7c6" strokeWidth="4"/>
+        <path d="M39 157 Q60 136 80 157 Q60 177 39 157 M39 157 Q60 147 80 157" fill="#d58f91" stroke="#fff0d0"/>
+        <path d="M60 157 V173" stroke="#fff0d0"/>
+      </g>}
+      {scene === 'wisdom' && <g stroke="#344b55" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M58 150 V94 M58 111 Q35 98 40 79 Q62 81 58 111 M58 102 Q79 78 94 85 Q88 108 58 118" fill="#5d745c" stroke="#425b4a"/>
+        <path d="M128 148 L151 132 L174 148 V163 L151 151 L128 163Z" fill="#f2dba8" stroke="#71573e"/>
+        <path d="M151 132 V151 M128 148 L151 139 L174 148" fill="none" stroke="#a87945"/>
+        <path d="M194 130 V99 M187 106 Q194 89 201 106Z" fill="#e7bd73" stroke="#7b5a3e"/>
+        <path d="M190 130 H198" stroke="#7b5a3e"/>
+      </g>}
+      {scene === 'action' && <g stroke="#344b55" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M26 165 Q85 143 124 153 T240 140" fill="none" stroke="#e9c681" strokeWidth="5"/>
+        <path d="M116 148 L126 117 L141 105 L153 119 L150 149 M126 118 L109 132 M140 106 L139 91" fill="none"/>
+        <circle cx="139" cy="84" r="9" fill="#344b55" stroke="none"/>
+        <path d="M149 121 L166 135 M126 148 L113 163 M150 148 L161 163" fill="none"/>
+        <path d="M183 145 L183 108 M177 115 L183 106 L189 115" fill="none" stroke="#e8c47d"/>
+      </g>}
+      {scene === 'cosmic' && <g fill="none" stroke="#f7e6bd" strokeWidth="1.5">
+        <circle cx="120" cy="105" r="55" opacity=".8"/><circle cx="120" cy="105" r="39" opacity=".7"/><circle cx="120" cy="105" r="22" opacity=".9"/>
+        <ellipse cx="120" cy="105" rx="75" ry="27" transform="rotate(-28 120 105)"/>
+        <ellipse cx="120" cy="105" rx="75" ry="27" transform="rotate(55 120 105)"/>
+        <path d="M120 30 L120 180 M45 105 H195 M67 52 L173 158 M173 52 L67 158" opacity=".5"/>
+        <circle cx="120" cy="105" r="7" fill="#fff0c9" stroke="none"/>
+      </g>}
+      <g fill="#fff0ce" opacity=".7"><circle cx="27" cy="35" r="1.8"/><circle cx="68" cy="26" r="1.2"/><circle cx="213" cy="77" r="1.5"/><circle cx="198" cy="22" r="1.2"/></g>
+      <path d="M12 178 Q120 166 228 178" fill="none" stroke="#f4dfb2" strokeOpacity=".45"/>
+    </svg>
+    <span className="art-caption">{scene === 'kurukshetra' ? 'THE FIELD OF DHARMA' : scene === 'stillness' ? 'THE QUIET WITHIN' : scene === 'devotion' ? 'A HEART TURNED TO THE DIVINE' : scene === 'action' ? 'THE PATH OF RIGHT ACTION' : scene === 'cosmic' ? 'THE INFINITE WHOLE' : 'LIGHT OF UNDERSTANDING'}</span>
+  </div>;
+}
+
 function VerseCard({ verse, saved, onSave, language='en', featured=false, onOpen, onExplain, dailyExplanation='', dailyLoading=false }) {
   const [expanded,setExpanded] = useState(false);
   return <article id={`verse-${verse.id}`} className={`verse-card ${featured ? 'featured' : ''}`}>
     <div className="verse-topline"><span className="eyebrow">{featured ? 'TODAY’S WISDOM' : `BHAGAVAD GITA · ${verse.chapter}.${verse.verse}`}</span><button className="icon-button" onClick={()=>onSave(verse.id)} aria-label={saved ? 'Remove bookmark' : 'Save verse'}>{saved ? <BookmarkCheck size={17}/> : <Bookmark size={17}/>}</button></div>
-    <div className="verse-sanskrit" lang="sa">{verse.sanskrit}</div>
-    <div className="verse-transliteration">{verse.transliteration}</div>
-    <p className="verse-translation">{language === 'hi' && verse.hindi ? verse.hindi : verse.english}</p>
-    {featured && <div className="daily-ai-meaning"><div className="daily-meaning-heading"><Sparkles size={14}/><span>THE MEANING · TODAY</span></div>{dailyLoading ? <p>Reflecting on today’s verse…</p> : <p>{dailyExplanation || 'A thoughtful reflection will appear here shortly.'}</p>}</div>}
-    {expanded && verse.lesson && <div className="verse-lesson"><span className="eyebrow">A THOUGHT TO CARRY</span><p>{verse.lesson}</p></div>}
+    <div className="verse-card-content">
+      <div className="verse-card-copy">
+        <div className="verse-sanskrit" lang="sa">{verse.sanskrit}</div>
+        <div className="verse-transliteration">{verse.transliteration}</div>
+        <p className="verse-translation">{language === 'hi' && verse.hindi ? verse.hindi : verse.english}</p>
+        {featured && <div className="daily-ai-meaning"><div className="daily-meaning-heading"><Sparkles size={14}/><span>THE MEANING · TODAY</span></div>{dailyLoading ? <p>Reflecting on today’s verse…</p> : <p>{dailyExplanation || 'A thoughtful reflection will appear here shortly.'}</p>}</div>}
+        {expanded && verse.lesson && <div className="verse-lesson"><span className="eyebrow">A THOUGHT TO CARRY</span><p>{verse.lesson}</p></div>}
+      </div>
+      <VerseArtwork verse={verse}/>
+    </div>
     <div className="verse-bottom"><span>Bhagavad Gita · {verse.chapter}.{verse.verse}</span><div className="verse-actions"><button className="verse-explain-button" onClick={()=>onExplain?.(verse)}><Sparkles size={13}/> AI explain</button><button className="text-action" onClick={()=>{setExpanded(v=>!v);onOpen?.(verse);}}>{expanded ? 'Show less' : 'Reflect on this'} <ArrowRight size={14}/></button></div></div>
   </article>;
 }
